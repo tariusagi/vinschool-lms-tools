@@ -87,6 +87,10 @@
   table.legend tr:first-child td { border-top: none; }
   table.legend td:first-child { white-space: nowrap; width: 1%; }
 
+  .video-link { margin: 18px 0 0; }
+  .video-link a { display: inline-block; background: #fff; color: var(--main); font-weight: 700; text-decoration: none; padding: 10px 18px; border-radius: 999px; }
+  .video-link a:hover { background: #fff7dc; }
+  #video video { width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); background: #000; display: block; }
   footer { color: var(--muted); font-size: 14px; margin-top: 30px; text-align: center; }
 </style>
 </head>
@@ -102,6 +106,7 @@
       <span class="chip">✔ Chỉ xem, không thay đổi gì</span>
       <span class="chip">✔ Cài đặt trong 1 phút</span>
     </div>
+    <p class="video-link"><a href="#video">▶ Xem video hướng dẫn (1 phút)</a></p>
   </div>
 </header>
 
@@ -183,6 +188,17 @@
           </details>
         </div>
       </div>
+    </section>
+
+    <!-- VIDEO -->
+    <section class="card" id="video">
+      <h2>Xem video hướng dẫn</h2>
+      <p>Video ngắn (khoảng 1 phút) quay lại toàn bộ các bước: cài nút, rồi bấm nút trên LMS để xem bài. Thông tin cá nhân trong video đã được làm mờ.</p>
+      <video controls preload="metadata" playsinline width="1240" height="1080">
+        <source src="huong-dan.mp4" type="video/mp4">
+        Trình duyệt không phát được video. <a href="huong-dan.mp4">Tải video về</a>.
+      </video>
+      <p class="muted">Bấm ⛶ để xem toàn màn hình. Nhạc nền nhẹ, có thể tắt tiếng.</p>
     </section>
 
     <!-- USE -->

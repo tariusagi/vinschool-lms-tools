@@ -14,3 +14,6 @@ Thumbs.db
 
 # Personal notes: keep local only
 vschool-lms-map.html
+
+# Raw and edited screen recordings: keep local (the published copy is docs/huong-dan.mp4)
+/*.mp4
