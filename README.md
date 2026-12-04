@@ -24,7 +24,7 @@ của con ở mọi môn, cùng **điểm các bài đã chấm**, chỉ trong m
 - It makes only **GET** requests to the LMS's Canvas API (`/api/v1/courses`, `/api/v1/courses/:id/assignments?include[]=submission`). It never submits, starts a quiz, or changes anything.
 - Nothing is sent anywhere else: no server, no analytics.
 - An item is **finished** if it has been submitted, graded or excused. Unfinished items are grouped as overdue, upcoming, no due date and closed. No-due-date and closed items are hidden by default, because most no-due-date items are optional practice.
-- Under the summary cards, two charts: a **completion** bar splitting unfinished work into overdue, upcoming and closed (in the card colours), and a **performance** bar with the average score as a percentage of maximum points.
+- Under the summary cards, two charts: a **completion** bar splitting unfinished work into overdue, upcoming and closed (in the card colours), and a **performance** bar with the average score as a percentage of maximum points. "Details" under the performance bar expands an average per subject, highest first.
 - Below the unfinished list, a **graded work** section (shown by default, can be turned off) lists items with a released score, newest first: score / points, percentage, graded date, late flag, and the average percentage.
 
 ## Building

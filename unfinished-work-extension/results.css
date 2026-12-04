@@ -86,6 +86,13 @@ td.score small { display: block; font-weight: 400; color: var(--muted); }
 .perf b { font-size: 28px; min-width: 70px; }
 .perf b.hi { color: #22753f; } .perf b.mid { color: #9a6312; } .perf b.lo { color: var(--red); }
 .perf .bar { flex: 1; }
+.more { display: block; margin: 8px 0 0 auto; background: none; border: none; padding: 2px 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--navy-2); cursor: pointer; }
+.more:hover { text-decoration: underline; }
+.chart.subj { grid-column: 1 / -1; }
+.srow { display: grid; grid-template-columns: minmax(120px, 240px) 1fr 130px; gap: 12px; align-items: center; font-size: 14px; padding: 3px 0; }
+.srow .bar { height: 14px; }
+.srow span:last-child { color: var(--muted); white-space: nowrap; }
+.srow b { color: var(--ink); }
 footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 10px; }
 
 @media (max-width: 800px) { .summary { grid-template-columns: repeat(2, 1fr); } .charts { grid-template-columns: 1fr; } }

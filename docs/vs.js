@@ -222,6 +222,10 @@ h2{font-size:15px;color:#1d2a57;margin:14px 0 6px}
 .perf{display:flex;align-items:center;gap:12px} .perf b{font-size:26px;min-width:64px} .perf .bar{flex:1}
 .perf b.hi{background:none;color:#22753f}.perf b.mid{background:none;color:#9a6312}.perf b.lo{background:none;color:#c53030}
 .bar .hi{background:#38a169}.bar .mid{background:#d69e2e}.bar .lo{background:#c53030}
+.more{display:block;margin:8px 0 0 auto;background:none;border:none;padding:2px 0;font:inherit;font-size:12.5px;font-weight:600;color:#2f3f7a;cursor:pointer} .more:hover{text-decoration:underline}
+.subj{grid-column:1/-1} .subj[hidden]{display:none}
+.srow{display:grid;grid-template-columns:minmax(120px,220px) 1fr 120px;gap:10px;align-items:center;font-size:13px;padding:3px 0}
+.srow .bar{height:14px} .srow span:last-child{color:#5d6478;white-space:nowrap} .srow b{color:#1c2233}
 @media(max-width:760px){.cards{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}}
 </style>
 <div class="bg"><div class="panel">
@@ -267,7 +271,7 @@ $("body").innerHTML = `
 <button class="card nodate" data-cat="nodate"><b id="n-nodate"></b><span>Chưa có hạn<br><small>No due date – mostly practice, hidden</small></span></button>
 <button class="card closed" data-cat="closed"><b id="n-closed"></b><span>Đã đóng<br><small>Closed – missed, hidden</small></span></button>
 </div>
-<div class="charts"><div class="chart" id="ch-done"></div><div class="chart" id="ch-perf"></div></div>
+<div class="charts"><div class="chart" id="ch-done"></div><div class="chart" id="ch-perf"></div><div class="chart subj" id="ch-subj" hidden></div></div>
 <p class="hint">Danh sách chính chỉ gồm bài quá hạn và sắp tới; bấm ô "Chưa có hạn" hoặc "Đã đóng" để xem thêm. · The main list shows only overdue and upcoming work; click the "No due date" or "Closed" card to see those. Many no-due-date items are optional practice.</p>
 <div class="filters">
 <input type="search" id="q" placeholder="Tìm bài… / Search…">
@@ -349,6 +353,7 @@ html += [...m].sort((a, b) => a[0].localeCompare(b[0], "vi")).map(([s, its]) => 
 } else html += gTable(gs);
 $("glist").innerHTML = html;
 };
+let showSubj = false;
 const renderCharts = (n) => {
 const parts = [["overdue", "Quá hạn · Overdue", "#c53030"], ["upcoming", "Sắp tới · Upcoming", "#2b6cb0"], ["closed", "Đã đóng · Closed", "#718096"]];
 const tot = parts.reduce((t, [k]) => t + n[k], 0);
@@ -363,7 +368,17 @@ const cls = avg >= 80 ? "hi" : avg >= 50 ? "mid" : "lo";
 $("ch-perf").innerHTML = `<h3>Kết quả · Performance<small>${sc.length} bài đã chấm · graded</small></h3>` + (avg == null
 ? `<div class="legend">Chưa có điểm. · No grades yet.</div>`
 : `<div class="perf"><b class="${cls}">${avg}%</b><div class="bar"><i class="${cls}" style="width:${Math.min(avg, 100)}%"></i></div></div>
-<div class="legend">Điểm trung bình (% điểm tối đa) · Average score, % of max points</div>`);
+<div class="legend">Điểm trung bình (% điểm tối đa) · Average score, % of max points</div>
+<button class="more" id="more">${showSubj ? "Ẩn chi tiết · Hide details ▴" : "Chi tiết theo môn · Details ▾"}</button>`);
+const bySubj = new Map();
+sc.forEach((g) => { const t = bySubj.get(g.subject) || { sum: 0, n: 0 }; t.sum += g.score / g.points; t.n++; bySubj.set(g.subject, t); });
+const rows = [...bySubj].map(([name, t]) => ({ name, n: t.n, p: Math.round(t.sum / t.n * 100) })).sort((a, b) => b.p - a.p || a.name.localeCompare(b.name, "vi"));
+$("ch-subj").hidden = !(showSubj && avg != null);
+$("ch-subj").innerHTML = `<h3>Kết quả theo môn · Performance by subject<small>${rows.length} môn · subjects</small></h3>` + rows.map((r) => {
+const c = r.p >= 80 ? "hi" : r.p >= 50 ? "mid" : "lo";
+return `<div class="srow"><span>${esc(r.name)}</span><div class="bar"><i class="${c}" style="width:${Math.min(r.p, 100)}%"></i></div><span><b>${r.p}%</b> · ${r.n} bài</span></div>`;
+}).join("");
+if ($("more")) $("more").onclick = () => { showSubj = !showSubj; renderCharts(n); };
 };
 const render = () => {
 const off = $("offline").checked, old = $("old").checked, n = { overdue: 0, upcoming: 0, nodate: 0, closed: 0 };

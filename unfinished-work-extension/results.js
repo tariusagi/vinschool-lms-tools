@@ -189,6 +189,7 @@ function table(items) {
 }
 
 // Charts under the cards: overdue / upcoming / closed split, and the average grade.
+let showSubj = false;
 function renderCharts(c) {
   const parts = [["overdue", "Quá hạn · Overdue", "var(--red)"], ["upcoming", "Sắp tới · Upcoming", "var(--blue)"], ["closed", "Đã đóng · Closed", "var(--grey)"]];
   const tot = parts.reduce((t, [k]) => t + c[k], 0);
@@ -206,7 +207,24 @@ function renderCharts(c) {
   $("ch-perf").innerHTML = `<h3>Kết quả · Performance<small>${scored.length} bài đã chấm · graded</small></h3>` + (avg == null
     ? `<div class="legend">Chưa có điểm. · No grades yet.</div>`
     : `<div class="perf"><b class="${cls}">${avg}%</b><div class="bar"><i class="${cls}" style="width:${Math.min(avg, 100)}%"></i></div></div>
-    <div class="legend">Điểm trung bình (% điểm tối đa) · Average score, % of max points</div>`);
+    <div class="legend">Điểm trung bình (% điểm tối đa) · Average score, % of max points</div>
+    <button class="more" id="more">${showSubj ? "Ẩn chi tiết · Hide details ▴" : "Chi tiết theo môn · Details ▾"}</button>`);
+  // Per-subject averages, highest first.
+  const bySubj = new Map();
+  for (const g of scored) {
+    const t = bySubj.get(g.subject) || { sum: 0, n: 0 };
+    t.sum += g.score / g.points; t.n++;
+    bySubj.set(g.subject, t);
+  }
+  const rows = [...bySubj].map(([name, t]) => ({ name, n: t.n, p: Math.round((t.sum / t.n) * 100) }))
+    .sort((a, b) => b.p - a.p || a.name.localeCompare(b.name, "vi"));
+  $("ch-subj").classList.toggle("hidden", !(showSubj && avg != null));
+  $("ch-subj").innerHTML = `<h3>Kết quả theo môn · Performance by subject<small>${rows.length} môn · subjects</small></h3>` +
+    rows.map((r) => {
+      const k = r.p >= 80 ? "hi" : r.p >= 50 ? "mid" : "lo";
+      return `<div class="srow"><span>${esc(r.name)}</span><div class="bar"><i class="${k}" style="width:${Math.min(r.p, 100)}%"></i></div><span><b>${r.p}%</b> · ${r.n} bài</span></div>`;
+    }).join("");
+  if ($("more")) $("more").onclick = () => { showSubj = !showSubj; renderCharts(c); };
 }
 
 function render() {
