@@ -17,6 +17,8 @@ Collects unfinished assignments and quizzes from every current course on
   | **Chưa có hạn** (No due date) | No deadline. Mostly optional practice banks | No – click the card |
   | **Đã đóng** (Closed) | Lock date passed, can no longer be submitted | No – click the card |
 
+- Under the cards, shows a **completion** bar (overdue / upcoming / closed, in the card
+  colours) and a **performance** bar (average score as a % of maximum points).
 - Below that, lists **graded work** (shown by default; untick "Show graded work" to hide
   it): score / points with a colour-coded percentage, graded date, **Late** and **Excused**
   flags, newest first, plus the average percentage of the items shown.

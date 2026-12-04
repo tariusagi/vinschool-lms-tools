@@ -120,7 +120,7 @@ function setupFilters() {
   sel.innerHTML = `<option value="">Tất cả môn / All subjects</option>` +
     subjects.map((c) => `<option value="${c.id}">${esc(c.subject)}</option>`).join("");
   sel.value = current;
-  ["summary", "filters", "hint"].forEach((id) => $(id).classList.remove("hidden"));
+  ["summary", "charts", "filters", "hint"].forEach((id) => $(id).classList.remove("hidden"));
   $("csv").disabled = false;
   $("print").disabled = false;
 }
@@ -188,11 +188,33 @@ function table(items) {
   </table>`;
 }
 
+// Charts under the cards: overdue / upcoming / closed split, and the average grade.
+function renderCharts(c) {
+  const parts = [["overdue", "Quá hạn · Overdue", "var(--red)"], ["upcoming", "Sắp tới · Upcoming", "var(--blue)"], ["closed", "Đã đóng · Closed", "var(--grey)"]];
+  const tot = parts.reduce((t, [k]) => t + c[k], 0);
+  const pc = (k) => (tot ? Math.round((c[k] / tot) * 100) : 0);
+  $("ch-done").innerHTML = `<h3>Tiến độ · Completion<small>${tot} bài chưa xong · unfinished items</small></h3>
+    <div class="bar">${parts.filter(([k]) => c[k]).map(([k, l]) =>
+      `<i class="${k}" style="flex:${c[k]}" title="${l}: ${c[k]}">${pc(k) >= 6 ? c[k] : ""}</i>`).join("")}</div>
+    <div class="legend">${parts.map(([k, l, col]) =>
+      `<span style="--c:${col}">${l}: <b>${c[k]}</b>${tot ? ` (${pc(k)}%)` : ""}</span>`).join("")}</div>`;
+  const showOld = $("show-old").checked;
+  const scored = (state.data.graded || []).filter((g) => (showOld || !g.old) && g.score != null && g.points > 0);
+  const avg = scored.length
+    ? Math.round((scored.reduce((t, g) => t + g.score / g.points, 0) / scored.length) * 100) : null;
+  const cls = avg >= 80 ? "hi" : avg >= 50 ? "mid" : "lo";
+  $("ch-perf").innerHTML = `<h3>Kết quả · Performance<small>${scored.length} bài đã chấm · graded</small></h3>` + (avg == null
+    ? `<div class="legend">Chưa có điểm. · No grades yet.</div>`
+    : `<div class="perf"><b class="${cls}">${avg}%</b><div class="bar"><i class="${cls}" style="width:${Math.min(avg, 100)}%"></i></div></div>
+    <div class="legend">Điểm trung bình (% điểm tối đa) · Average score, % of max points</div>`);
+}
+
 function render() {
   const d = state.data;
   const c = counts();
   for (const k of Object.keys(c)) $("n-" + k).textContent = c[k];
   $("old-wrap").style.display = c.old ? "" : "none";
+  renderCharts(c);
   document.querySelectorAll(".card").forEach((b) => b.classList.toggle("active", b.dataset.cat === state.cat));
 
   $("meta").textContent =

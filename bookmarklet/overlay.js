@@ -56,7 +56,18 @@ async function vsShowUnfinished() {
     .sc{font-weight:700;white-space:nowrap} .pct{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:999px;margin-left:6px;font-weight:600}
     .hi{background:#e3f5ea;color:#22753f}.mid{background:#fdf3dc;color:#9a6312}.lo{background:#fde8e8;color:#c53030}
     .foot{font-size:12px;color:#5d6478;margin-top:6px}
-    @media(max-width:760px){.cards{grid-template-columns:repeat(2,1fr)}}
+    .charts{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:10px}
+    .chart{background:#fff;border:1px solid #dfe3ee;border-radius:10px;padding:10px 12px}
+    .chart h3{margin:0 0 8px;font-size:13px;color:#2f3f7a;display:flex;justify-content:space-between;gap:8px} .chart h3 small{font-weight:400;color:#5d6478}
+    .bar{display:flex;height:22px;border-radius:6px;overflow:hidden;background:#edf0f4}
+    .bar i{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-style:normal;font-weight:600;min-width:0;overflow:hidden}
+    .bar .overdue{background:#c53030}.bar .upcoming{background:#2b6cb0}.bar .closed{background:#718096}
+    .legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:#5d6478;margin-top:7px}
+    .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+    .perf{display:flex;align-items:center;gap:12px} .perf b{font-size:26px;min-width:64px} .perf .bar{flex:1}
+    .perf b.hi{background:none;color:#22753f}.perf b.mid{background:none;color:#9a6312}.perf b.lo{background:none;color:#c53030}
+    .bar .hi{background:#38a169}.bar .mid{background:#d69e2e}.bar .lo{background:#c53030}
+    @media(max-width:760px){.cards{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}}
   </style>
   <div class="bg"><div class="panel">
     <header><div><h1>Bài chưa hoàn thành &amp; điểm<span>Unfinished work &amp; grades</span></h1><div class="meta" id="meta">Đang thu thập, khoảng 20 giây… Collecting, about 20 seconds…</div></div>
@@ -105,6 +116,7 @@ async function vsShowUnfinished() {
       <button class="card nodate" data-cat="nodate"><b id="n-nodate"></b><span>Chưa có hạn<br><small>No due date – mostly practice, hidden</small></span></button>
       <button class="card closed" data-cat="closed"><b id="n-closed"></b><span>Đã đóng<br><small>Closed – missed, hidden</small></span></button>
     </div>
+    <div class="charts"><div class="chart" id="ch-done"></div><div class="chart" id="ch-perf"></div></div>
     <p class="hint">Danh sách chính chỉ gồm bài quá hạn và sắp tới; bấm ô "Chưa có hạn" hoặc "Đã đóng" để xem thêm. · The main list shows only overdue and upcoming work; click the "No due date" or "Closed" card to see those. Many no-due-date items are optional practice.</p>
     <div class="filters">
       <input type="search" id="q" placeholder="Tìm bài… / Search…">
@@ -190,6 +202,24 @@ async function vsShowUnfinished() {
     $("glist").innerHTML = html;
   };
 
+  // Charts under the cards: overdue / upcoming / closed split, and the average grade.
+  const renderCharts = (n) => {
+    const parts = [["overdue", "Quá hạn · Overdue", "#c53030"], ["upcoming", "Sắp tới · Upcoming", "#2b6cb0"], ["closed", "Đã đóng · Closed", "#718096"]];
+    const tot = parts.reduce((t, [k]) => t + n[k], 0);
+    const pc = (k) => tot ? Math.round(n[k] / tot * 100) : 0;
+    $("ch-done").innerHTML = `<h3>Tiến độ · Completion<small>${tot} bài chưa xong · unfinished items</small></h3>
+      <div class="bar">${parts.filter(([k]) => n[k]).map(([k, l]) => `<i class="${k}" style="flex:${n[k]}" title="${l}: ${n[k]}">${pc(k) >= 6 ? n[k] : ""}</i>`).join("")}</div>
+      <div class="legend">${parts.map(([k, l, c]) => `<span style="--c:${c}">${l}: <b>${n[k]}</b>${tot ? ` (${pc(k)}%)` : ""}</span>`).join("")}</div>`;
+    const old = $("old").checked;
+    const sc = graded.filter((g) => (old || !g.old) && g.score != null && g.points > 0);
+    const avg = sc.length ? Math.round(sc.reduce((t, g) => t + g.score / g.points, 0) / sc.length * 100) : null;
+    const cls = avg >= 80 ? "hi" : avg >= 50 ? "mid" : "lo";
+    $("ch-perf").innerHTML = `<h3>Kết quả · Performance<small>${sc.length} bài đã chấm · graded</small></h3>` + (avg == null
+      ? `<div class="legend">Chưa có điểm. · No grades yet.</div>`
+      : `<div class="perf"><b class="${cls}">${avg}%</b><div class="bar"><i class="${cls}" style="width:${Math.min(avg, 100)}%"></i></div></div>
+      <div class="legend">Điểm trung bình (% điểm tối đa) · Average score, % of max points</div>`);
+  };
+
   const render = () => {
     const off = $("offline").checked, old = $("old").checked, n = { overdue: 0, upcoming: 0, nodate: 0, closed: 0 };
     let nOld = 0;
@@ -202,6 +232,7 @@ async function vsShowUnfinished() {
     $("n-old").textContent = nOld;
     $("old-wrap").style.display = nOld ? "" : "none";
     Object.keys(n).forEach((k) => { $("n-" + k).textContent = n[k]; });
+    renderCharts(n);
     root.querySelectorAll(".card").forEach((c) => c.classList.toggle("on", c.dataset.cat === cat));
     const items = visible();
     if (!items.length) {

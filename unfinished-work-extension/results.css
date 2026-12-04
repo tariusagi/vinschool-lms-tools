@@ -72,9 +72,23 @@ td.score small { display: block; font-weight: 400; color: var(--muted); }
 .pct.hi { background: #e3f5ea; color: #22753f; }
 .pct.mid { background: #fdf3dc; color: #9a6312; }
 .pct.lo { background: #fde8e8; color: #c53030; }
+.charts { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin-bottom: 16px; }
+.chart { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.chart h3 { margin: 0 0 8px; font-size: 14px; color: var(--navy-2); display: flex; justify-content: space-between; gap: 8px; }
+.chart h3 small { font-weight: 400; color: var(--muted); }
+.bar { display: flex; height: 24px; border-radius: 6px; overflow: hidden; background: #edf0f4; }
+.bar i { display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-style: normal; font-weight: 600; min-width: 0; overflow: hidden; }
+.bar .overdue { background: var(--red); } .bar .upcoming { background: var(--blue); } .bar .closed { background: var(--grey); }
+.bar .hi { background: #38a169; } .bar .mid { background: #d69e2e; } .bar .lo { background: var(--red); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); margin-top: 8px; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+.perf { display: flex; align-items: center; gap: 12px; }
+.perf b { font-size: 28px; min-width: 70px; }
+.perf b.hi { color: #22753f; } .perf b.mid { color: #9a6312; } .perf b.lo { color: var(--red); }
+.perf .bar { flex: 1; }
 footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 10px; }
 
-@media (max-width: 800px) { .summary { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 800px) { .summary { grid-template-columns: repeat(2, 1fr); } .charts { grid-template-columns: 1fr; } }
 @media print {
   header { background: none; color: #000; padding: 0 0 10px; }
   .actions, .filters, footer { display: none !important; }
