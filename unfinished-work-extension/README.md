@@ -58,6 +58,9 @@ press **Refresh**.
 - Items run through external tools may show as unfinished for a while after the
   student completes them.
 - Past-year courses are not included; only currently active courses are read.
+- Items due before the current school year (1 August) are hidden by default, because
+  they are usually leftovers copied from last year's course. Tick
+  "Show items due before this school year" to see them.
 - Times are shown in the computer's time zone (Vietnam time on a Vietnam-set PC).
 
 ## Files

@@ -8,6 +8,12 @@
 async function collectUnfinishedWork() {
   const base = location.origin;
   const now = Date.now();
+  // The school year starts on 1 August: from August on it is this year's,
+  // before August it began last year. Items due before then are usually
+  // leftovers copied from last year's course, not real homework.
+  const today = new Date(now);
+  const yearStartYear = today.getMonth() >= 7 ? today.getFullYear() : today.getFullYear() - 1;
+  const schoolYearStart = new Date(yearStartYear, 7, 1).getTime();
 
   async function getPage(url) {
     const res = await fetch(url, {
@@ -130,6 +136,7 @@ async function collectUnfinishedWork() {
         points: a.points_possible,
         category,
         missing: s.missing === true,
+        old: due != null && due < schoolYearStart,
         offline,
         quiz: types.includes("online_quiz") || !!a.quiz_id,
         external: types.includes("external_tool"),
@@ -152,5 +159,6 @@ async function collectUnfinishedWork() {
     errors,
     doneCount,
     offlineCount,
+    schoolYearStart: new Date(schoolYearStart).toISOString(),
   };
 }

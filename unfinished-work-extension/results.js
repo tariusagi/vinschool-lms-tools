@@ -132,11 +132,13 @@ function visibleItems() {
   const showClosed = $("show-closed").checked || state.cat === "closed";
   const showNodate = $("show-nodate").checked || state.cat === "nodate";
   const showOffline = $("show-offline").checked;
+  const showOld = $("show-old").checked;
   return d.items
     .filter((i) => !state.cat || i.category === state.cat)
     .filter((i) => showClosed || i.category !== "closed")
     .filter((i) => showNodate || i.category !== "nodate")
     .filter((i) => showOffline || !i.offline)
+    .filter((i) => showOld || !i.old)
     .filter((i) => !course || String(i.courseId) === course)
     .filter((i) => !q || (i.name + " " + i.subject).toLocaleLowerCase("vi").includes(q))
     .sort((a, b) =>
@@ -148,14 +150,20 @@ function visibleItems() {
 
 function counts() {
   const showOffline = $("show-offline").checked;
-  const c = { overdue: 0, upcoming: 0, nodate: 0, closed: 0 };
-  for (const i of state.data.items) if (showOffline || !i.offline) c[i.category]++;
+  const showOld = $("show-old").checked;
+  const c = { overdue: 0, upcoming: 0, nodate: 0, closed: 0, old: 0 };
+  for (const i of state.data.items) {
+    if (!showOffline && i.offline) continue;
+    if (i.old) c.old++;
+    if (showOld || !i.old) c[i.category]++;
+  }
   return c;
 }
 
 function row(i) {
   const badges = [`<span class="badge b-${i.category}">${CAT_LABEL[i.category]}</span>`];
   if (i.category !== "closed" && isToday(i.due)) badges.push(`<span class="badge b-today">Hạn hôm nay · Due today</span>`);
+  if (i.old) badges.push(`<span class="badge b-note">Năm học trước · Previous school year</span>`);
   if (i.missing) badges.push(`<span class="badge b-overdue">Thiếu · Missing</span>`);
   if (i.offline) badges.push(`<span class="badge b-note">Không nộp online · Not submitted online</span>`);
   if (i.external) badges.push(`<span class="badge b-note">Công cụ ngoài · External tool, status may lag</span>`);
@@ -183,6 +191,7 @@ function render() {
   const d = state.data;
   const c = counts();
   for (const k of Object.keys(c)) $("n-" + k).textContent = c[k];
+  $("old-wrap").style.display = c.old ? "" : "none";
   document.querySelectorAll(".card").forEach((b) => b.classList.toggle("active", b.dataset.cat === state.cat));
 
   $("meta").textContent =
@@ -240,7 +249,7 @@ document.querySelectorAll(".card").forEach((b) =>
     render();
   })
 );
-["search", "course", "show-nodate", "show-closed", "show-offline", "group"].forEach((id) =>
+["search", "course", "show-nodate", "show-closed", "show-offline", "show-old", "group"].forEach((id) =>
   $(id).addEventListener("input", () => state.data && render())
 );
 $("refresh").addEventListener("click", load);

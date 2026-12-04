@@ -106,6 +106,7 @@ async function vsShowUnfinished() {
       <input type="search" id="q" placeholder="Tìm bài… / Search…">
       <select id="subj"><option value="">Tất cả môn / All subjects</option>${subjects.map((c) => `<option value="${c.id}">${esc(c.subject)}</option>`).join("")}</select>
       <label><input type="checkbox" id="offline"> Hiện bài không nộp online / Show non-online items</label>
+      <label id="old-wrap"><input type="checkbox" id="old"> Hiện bài cũ, hạn trước năm học này (<span id="n-old">0</span>) / Show items due before this school year</label>
       <label><input type="checkbox" id="group"> Nhóm theo môn / Group by subject</label>
     </div>
     <div id="list"></div>
@@ -115,10 +116,11 @@ async function vsShowUnfinished() {
 
   let cat = null;
   const visible = () => {
-    const q = $("q").value.trim().toLocaleLowerCase("vi"), s = $("subj").value, off = $("offline").checked;
+    const q = $("q").value.trim().toLocaleLowerCase("vi"), s = $("subj").value, off = $("offline").checked, old = $("old").checked;
     return data.items
       .filter((i) => cat ? i.category === cat : (i.category === "overdue" || i.category === "upcoming"))
       .filter((i) => off || !i.offline)
+      .filter((i) => old || !i.old)
       .filter((i) => !s || String(i.courseId) === s)
       .filter((i) => !q || (i.name + " " + i.subject).toLocaleLowerCase("vi").includes(q))
       .sort((a, b) => ORDER[a.category] - ORDER[b.category] || (a.due ? Date.parse(a.due) : Infinity) - (b.due ? Date.parse(b.due) : Infinity) || a.subject.localeCompare(b.subject, "vi"));
@@ -126,6 +128,7 @@ async function vsShowUnfinished() {
   const row = (i) => {
     const b = [`<span class="badge ${i.category}-b">${LABEL[i.category]}</span>`];
     if (i.category !== "closed" && today(i.due)) b.push(`<span class="badge today">Hạn hôm nay · Due today</span>`);
+    if (i.old) b.push(`<span class="badge note">Năm học trước · Previous school year</span>`);
     if (i.missing) b.push(`<span class="badge overdue-b">Thiếu · Missing</span>`);
     if (i.offline) b.push(`<span class="badge note">Không nộp online · Not online</span>`);
     if (i.external) b.push(`<span class="badge note">Công cụ ngoài · External tool</span>`);
@@ -136,8 +139,15 @@ async function vsShowUnfinished() {
   const table = (items) => `<table><thead><tr><th>Môn · Subject</th><th>Bài · Item</th><th>Hạn nộp · Due</th><th>Điểm · Pts</th><th>Loại · Type</th></tr></thead><tbody>${items.map(row).join("")}</tbody></table>`;
 
   const render = () => {
-    const off = $("offline").checked, n = { overdue: 0, upcoming: 0, nodate: 0, closed: 0 };
-    data.items.forEach((i) => { if (off || !i.offline) n[i.category]++; });
+    const off = $("offline").checked, old = $("old").checked, n = { overdue: 0, upcoming: 0, nodate: 0, closed: 0 };
+    let nOld = 0;
+    data.items.forEach((i) => {
+      if (!off && i.offline) return;
+      if (i.old) nOld++;
+      if (old || !i.old) n[i.category]++;
+    });
+    $("n-old").textContent = nOld;
+    $("old-wrap").style.display = nOld ? "" : "none";
     Object.keys(n).forEach((k) => { $("n-" + k).textContent = n[k]; });
     root.querySelectorAll(".card").forEach((c) => c.classList.toggle("on", c.dataset.cat === cat));
     const items = visible();
@@ -155,7 +165,7 @@ async function vsShowUnfinished() {
   };
 
   root.querySelectorAll(".card").forEach((c) => c.addEventListener("click", () => { cat = cat === c.dataset.cat ? null : c.dataset.cat; render(); }));
-  ["q", "subj", "offline", "group"].forEach((id) => $(id).addEventListener("input", render));
+  ["q", "subj", "offline", "old", "group"].forEach((id) => $(id).addEventListener("input", render));
 
   $("csv").hidden = false;
   $("csv").onclick = () => {

@@ -44,4 +44,5 @@ The version shown to users is the build date.
 - Ungraded quizzes and ungraded discussions are not Canvas assignments, so they are not listed.
 - Items done through external tools may show as unfinished for a while.
 - Only currently active courses are read.
+- Items due before the current school year (1 August) are hidden by default: they are usually leftovers copied from last year's course. A checkbox shows them.
 - Subject names are shortened from Vinschool's course-name formats; unknown formats fall back to the full name.
