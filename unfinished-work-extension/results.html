@@ -8,7 +8,7 @@
 <body>
 <header>
   <div>
-    <h1>Bài chưa hoàn thành <span class="en">Unfinished work</span></h1>
+    <h1>Bài chưa hoàn thành &amp; điểm <span class="en">Unfinished work &amp; grades</span></h1>
     <p id="meta" class="meta">Đang tải… Loading…</p>
   </div>
   <div class="actions">
@@ -38,9 +38,12 @@
     <label><input type="checkbox" id="show-offline"> Hiện bài không nộp online / Show non-online items</label>
     <label id="old-wrap"><input type="checkbox" id="show-old"> Hiện bài cũ, hạn trước năm học này (<span id="n-old">0</span>) / Show items due before this school year</label>
     <label><input type="checkbox" id="group"> Nhóm theo môn / Group by subject</label>
+    <label><input type="checkbox" id="show-graded" checked> Hiện điểm đã chấm / Show graded work</label>
   </section>
 
   <section id="list"></section>
+
+  <section id="graded"></section>
 
   <section id="errors" class="errors hidden"></section>
 

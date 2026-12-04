@@ -3,6 +3,8 @@
 // carry the session cookie. It must stay self-contained: it cannot use anything
 // defined outside its own body.
 //
+// Besides unfinished work it also returns graded work (score and points).
+//
 // It only makes GET requests to the Canvas API. It never submits, starts a quiz,
 // or changes anything.
 async function collectUnfinishedWork() {
@@ -82,6 +84,7 @@ async function collectUnfinishedWork() {
   courses = courses.filter((c) => c && c.name && !c.access_restricted_by_date);
 
   const items = [];
+  const graded = [];
   const errors = [];
   let doneCount = 0;
   let offlineCount = 0;
@@ -108,14 +111,42 @@ async function collectUnfinishedWork() {
         s.excused === true ||
         s.score != null ||
         ["submitted", "graded", "pending_review"].includes(s.workflow_state);
-      if (finished) { doneCount++; continue; }
+      const due = a.due_at ? Date.parse(a.due_at) : null;
+      const quiz = types.includes("online_quiz") || !!a.quiz_id;
+      const external = types.includes("external_tool");
+
+      if (finished) {
+        doneCount++;
+        // Graded work with a visible score (Canvas hides scores the teacher
+        // has not released yet), or excused work.
+        if (s.score != null || s.excused === true) {
+          const when = s.graded_at ? Date.parse(s.graded_at) : due;
+          graded.push({
+            courseId: c.id,
+            course: c.name,
+            subject: subjectOf(c.name),
+            name: (a.name || "").trim(),
+            url: a.html_url,
+            due: a.due_at,
+            gradedAt: s.graded_at || null,
+            score: s.score,
+            grade: s.grade,
+            points: a.points_possible,
+            excused: s.excused === true,
+            late: s.late === true,
+            old: when != null && when < schoolYearStart,
+            quiz,
+            external,
+          });
+        }
+        continue;
+      }
 
       const offline =
         types.length === 0 ||
         types.every((t) => ["none", "on_paper", "not_graded"].includes(t));
       if (offline) offlineCount++;
 
-      const due = a.due_at ? Date.parse(a.due_at) : null;
       const lock = a.lock_at ? Date.parse(a.lock_at) : null;
       const closed = a.locked_for_user === true || (lock != null && lock < now);
 
@@ -138,8 +169,8 @@ async function collectUnfinishedWork() {
         missing: s.missing === true,
         old: due != null && due < schoolYearStart,
         offline,
-        quiz: types.includes("online_quiz") || !!a.quiz_id,
-        external: types.includes("external_tool"),
+        quiz,
+        external,
       });
     }
   }
@@ -156,6 +187,7 @@ async function collectUnfinishedWork() {
     collectedAt: new Date().toISOString(),
     courses: courses.map((c) => ({ id: c.id, name: c.name, subject: subjectOf(c.name) })),
     items,
+    graded,
     errors,
     doneCount,
     offlineCount,

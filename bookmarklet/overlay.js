@@ -51,11 +51,15 @@ async function vsShowUnfinished() {
     .msg{background:#fff;border:1px solid #dfe3ee;border-left:5px solid #f2b600;border-radius:10px;padding:14px 16px}
     .msg.err{border-left-color:#c53030}
     .empty{background:#fff;border:1px dashed #dfe3ee;border-radius:10px;padding:22px;text-align:center;color:#5d6478}
+    .gh{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;border-top:2px solid #dfe3ee;margin-top:18px;padding-top:12px}
+    .gh h2{font-size:17px;margin:0} .gh small{color:#5d6478;font-size:12.5px}
+    .sc{font-weight:700;white-space:nowrap} .pct{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:999px;margin-left:6px;font-weight:600}
+    .hi{background:#e3f5ea;color:#22753f}.mid{background:#fdf3dc;color:#9a6312}.lo{background:#fde8e8;color:#c53030}
     .foot{font-size:12px;color:#5d6478;margin-top:6px}
     @media(max-width:760px){.cards{grid-template-columns:repeat(2,1fr)}}
   </style>
   <div class="bg"><div class="panel">
-    <header><div><h1>Bài chưa hoàn thành<span>Unfinished work</span></h1><div class="meta" id="meta">Đang thu thập, khoảng 20 giây… Collecting, about 20 seconds…</div></div>
+    <header><div><h1>Bài chưa hoàn thành &amp; điểm<span>Unfinished work &amp; grades</span></h1><div class="meta" id="meta">Đang thu thập, khoảng 20 giây… Collecting, about 20 seconds…</div></div>
       <div><button id="csv" hidden>⤓ CSV</button><button id="close">✕ Đóng / Close</button></div></header>
     <div class="body" id="body"><div class="msg">Đang tải… Loading…</div></div>
   </div></div>`;
@@ -108,11 +112,14 @@ async function vsShowUnfinished() {
       <label><input type="checkbox" id="offline"> Hiện bài không nộp online / Show non-online items</label>
       <label id="old-wrap"><input type="checkbox" id="old"> Hiện bài cũ, hạn trước năm học này (<span id="n-old">0</span>) / Show items due before this school year</label>
       <label><input type="checkbox" id="group"> Nhóm theo môn / Group by subject</label>
+      <label><input type="checkbox" id="graded" checked> Hiện điểm đã chấm / Show graded work</label>
     </div>
     <div id="list"></div>
+    <div id="glist"></div>
     <div id="errs"></div>
     <div class="foot">Chỉ đọc, không nộp hay thay đổi gì. · Read-only: nothing is submitted or changed. Links open in a new tab. · Phiên bản / version __VERSION__ · tariusagi.github.io/vinschool-lms-tools</div>`;
   $("meta").textContent = `Cập nhật / Updated ${fmt(data.collectedAt)} · ${data.courses.length} môn / courses · ${data.doneCount} bài đã xong / items done`;
+  const graded = data.graded || [];
 
   let cat = null;
   const visible = () => {
@@ -138,6 +145,51 @@ async function vsShowUnfinished() {
   };
   const table = (items) => `<table><thead><tr><th>Môn · Subject</th><th>Bài · Item</th><th>Hạn nộp · Due</th><th>Điểm · Pts</th><th>Loại · Type</th></tr></thead><tbody>${items.map(row).join("")}</tbody></table>`;
 
+  // Graded work: newest first, same search / subject / old-item filters.
+  const num = (x) => Number(x).toLocaleString("vi-VN", { maximumFractionDigits: 2 });
+  const gWhen = (g) => Date.parse(g.gradedAt || g.due || 0) || 0;
+  const gVisible = () => {
+    const q = $("q").value.trim().toLocaleLowerCase("vi"), s = $("subj").value, old = $("old").checked;
+    return graded
+      .filter((g) => old || !g.old)
+      .filter((g) => !s || String(g.courseId) === s)
+      .filter((g) => !q || (g.name + " " + g.subject).toLocaleLowerCase("vi").includes(q))
+      .sort((a, b) => gWhen(b) - gWhen(a));
+  };
+  const gRow = (g) => {
+    const b = [];
+    if (g.excused) b.push(`<span class="badge note">Được miễn · Excused</span>`);
+    if (g.late) b.push(`<span class="badge nodate-b">Nộp muộn · Late</span>`);
+    if (g.old) b.push(`<span class="badge note">Năm học trước · Previous school year</span>`);
+    const type = g.quiz ? "Kiểm tra · Quiz" : g.external ? "Công cụ ngoài · Tool" : "Bài tập · Assignment";
+    let sc = "—";
+    if (g.score != null) {
+      sc = g.points ? `${num(g.score)} / ${num(g.points)}` : num(g.score);
+      if (g.points > 0) {
+        const p = Math.round((g.score / g.points) * 100);
+        sc += `<span class="pct ${p >= 80 ? "hi" : p >= 50 ? "mid" : "lo"}">${p}%</span>`;
+      }
+      if (g.grade != null && String(g.grade) !== String(g.score) && !/^[\d.]+%?$/.test(g.grade)) sc += `<small>${esc(g.grade)}</small>`;
+    }
+    const when = g.gradedAt ? esc(fmt(g.gradedAt)) : g.due ? `<small>Hạn / due ${esc(fmt(g.due))}</small>` : "<small>—</small>";
+    return `<tr><td class="nowrap">${esc(g.subject)}</td><td><a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.name)}</a>${b.length ? "<br>" + b.join("") : ""}</td><td class="nowrap">${when}</td><td class="sc">${sc}</td><td><span class="badge type">${type}</span></td></tr>`;
+  };
+  const gTable = (gs) => `<table><thead><tr><th>Môn · Subject</th><th>Bài · Item</th><th>Ngày chấm · Graded</th><th>Điểm · Score</th><th>Loại · Type</th></tr></thead><tbody>${gs.map(gRow).join("")}</tbody></table>`;
+  const renderGraded = () => {
+    if (!$("graded").checked) { $("glist").innerHTML = ""; return; }
+    const gs = gVisible();
+    const scored = gs.filter((g) => g.score != null && g.points > 0);
+    const avg = scored.length ? Math.round(scored.reduce((t, g) => t + g.score / g.points, 0) / scored.length * 100) : null;
+    let html = `<div class="gh"><h2>Điểm đã chấm · Graded work (${gs.length})</h2><small>Mới nhất trước${avg != null ? ` · Trung bình / average ${avg}%` : ""} · Newest first. Chỉ gồm điểm giáo viên đã công bố. · Only scores the teacher has released.</small></div>`;
+    if (!gs.length) html += `<div class="empty">Chưa có bài nào được chấm điểm. · No graded work yet.</div>`;
+    else if ($("group").checked) {
+      const m = new Map();
+      gs.forEach((g) => { if (!m.has(g.subject)) m.set(g.subject, []); m.get(g.subject).push(g); });
+      html += [...m].sort((a, b) => a[0].localeCompare(b[0], "vi")).map(([s, its]) => `<h2>${esc(s)} (${its.length})</h2>${gTable(its)}`).join("");
+    } else html += gTable(gs);
+    $("glist").innerHTML = html;
+  };
+
   const render = () => {
     const off = $("offline").checked, old = $("old").checked, n = { overdue: 0, upcoming: 0, nodate: 0, closed: 0 };
     let nOld = 0;
@@ -146,6 +198,7 @@ async function vsShowUnfinished() {
       if (i.old) nOld++;
       if (old || !i.old) n[i.category]++;
     });
+    graded.forEach((g) => { if (g.old) nOld++; });
     $("n-old").textContent = nOld;
     $("old-wrap").style.display = nOld ? "" : "none";
     Object.keys(n).forEach((k) => { $("n-" + k).textContent = n[k]; });
@@ -160,12 +213,13 @@ async function vsShowUnfinished() {
     } else {
       $("list").innerHTML = table(items);
     }
+    renderGraded();
     $("errs").innerHTML = data.errors.length
       ? `<div class="msg err"><b>Không đọc được / Could not read:</b> ${data.errors.map((e) => esc(e.course) + " (" + esc(e.message) + ")").join("; ")}</div>` : "";
   };
 
   root.querySelectorAll(".card").forEach((c) => c.addEventListener("click", () => { cat = cat === c.dataset.cat ? null : c.dataset.cat; render(); }));
-  ["q", "subj", "offline", "old", "group"].forEach((id) => $(id).addEventListener("input", render));
+  ["q", "subj", "offline", "old", "group", "graded"].forEach((id) => $(id).addEventListener("input", render));
 
   $("csv").hidden = false;
   $("csv").onclick = () => {

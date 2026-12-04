@@ -8,7 +8,7 @@ built on Canvas) easier for families to follow. **Not affiliated with Vinschool.
 **https://tariusagi.github.io/vinschool-lms-tools/**
 
 Một nút bấm trên trình duyệt máy tính giúp xem tất cả bài **quá hạn** và **sắp đến hạn**
-của con ở mọi môn, chỉ trong một bảng. Miễn phí, chỉ đọc, không cần cài phần mềm.
+của con ở mọi môn, cùng **điểm các bài đã chấm**, chỉ trong một bảng. Miễn phí, chỉ đọc, không cần cài phần mềm.
 
 ## What's here
 
@@ -24,6 +24,7 @@ của con ở mọi môn, chỉ trong một bảng. Miễn phí, chỉ đọc, k
 - It makes only **GET** requests to the LMS's Canvas API (`/api/v1/courses`, `/api/v1/courses/:id/assignments?include[]=submission`). It never submits, starts a quiz, or changes anything.
 - Nothing is sent anywhere else: no server, no analytics.
 - An item is **finished** if it has been submitted, graded or excused. Unfinished items are grouped as overdue, upcoming, no due date and closed. No-due-date and closed items are hidden by default, because most no-due-date items are optional practice.
+- Below the unfinished list, a **graded work** section (shown by default, can be turned off) lists items with a released score, newest first: score / points, percentage, graded date, late flag, and the average percentage.
 
 ## Building
 
@@ -45,4 +46,5 @@ The version shown to users is the build date.
 - Items done through external tools may show as unfinished for a while.
 - Only currently active courses are read.
 - Items due before the current school year (1 August) are hidden by default: they are usually leftovers copied from last year's course. A checkbox shows them.
+- The graded section shows only scores the teacher has released in Canvas. Unreleased scores, comments and overall course grades are not shown.
 - Subject names are shortened from Vinschool's course-name formats; unknown formats fall back to the full name.

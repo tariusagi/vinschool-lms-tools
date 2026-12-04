@@ -17,6 +17,9 @@ Collects unfinished assignments and quizzes from every current course on
   | **Chưa có hạn** (No due date) | No deadline. Mostly optional practice banks | No – click the card |
   | **Đã đóng** (Closed) | Lock date passed, can no longer be submitted | No – click the card |
 
+- Below that, lists **graded work** (shown by default; untick "Show graded work" to hide
+  it): score / points with a colour-coded percentage, graded date, **Late** and **Excused**
+  flags, newest first, plus the average percentage of the items shown.
 - Marks items **Due today**, **Missing** (the LMS's own flag), **External tool**
   (status may lag), and **Not submitted online** (paper or in-class work, hidden by default).
 - Filter by subject, search, group by subject, export to CSV (opens in Excel with
@@ -61,6 +64,8 @@ press **Refresh**.
 - Items due before the current school year (1 August) are hidden by default, because
   they are usually leftovers copied from last year's course. Tick
   "Show items due before this school year" to see them.
+- Graded work only includes scores the teacher has released. Unreleased scores, comments
+  and overall course grades are not shown.
 - Times are shown in the computer's time zone (Vietnam time on a Vietnam-set PC).
 
 ## Files

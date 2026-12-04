@@ -157,6 +157,7 @@ function counts() {
     if (i.old) c.old++;
     if (showOld || !i.old) c[i.category]++;
   }
+  for (const g of state.data.graded || []) if (g.old) c.old++;
   return c;
 }
 
@@ -216,6 +217,8 @@ function render() {
     list.innerHTML = table(items);
   }
 
+  renderGraded();
+
   const errs = $("errors");
   if (d.errors.length) {
     errs.innerHTML = `<b>Không đọc được một số môn / Some courses could not be read:</b><ul>` +
@@ -224,6 +227,85 @@ function render() {
   } else {
     errs.classList.add("hidden");
   }
+}
+
+// Graded work: newest first, using the same search / subject / old-item filters.
+function num(x) { return Number(x).toLocaleString("vi-VN", { maximumFractionDigits: 2 }); }
+function gradedWhen(g) { return Date.parse(g.gradedAt || g.due || 0) || 0; }
+
+function visibleGraded() {
+  const q = $("search").value.trim().toLocaleLowerCase("vi");
+  const course = $("course").value;
+  const showOld = $("show-old").checked;
+  return (state.data.graded || [])
+    .filter((g) => showOld || !g.old)
+    .filter((g) => !course || String(g.courseId) === course)
+    .filter((g) => !q || (g.name + " " + g.subject).toLocaleLowerCase("vi").includes(q))
+    .sort((a, b) => gradedWhen(b) - gradedWhen(a));
+}
+
+function gradedRow(g) {
+  const badges = [];
+  if (g.excused) badges.push(`<span class="badge b-note">Được miễn · Excused</span>`);
+  if (g.late) badges.push(`<span class="badge b-nodate">Nộp muộn · Late</span>`);
+  if (g.old) badges.push(`<span class="badge b-note">Năm học trước · Previous school year</span>`);
+  const type = g.quiz ? "Kiểm tra · Quiz" : g.external ? "Công cụ ngoài · Tool" : "Bài tập · Assignment";
+  let score = "—";
+  if (g.score != null) {
+    score = g.points ? `${num(g.score)} / ${num(g.points)}` : num(g.score);
+    if (g.points > 0) {
+      const p = Math.round((g.score / g.points) * 100);
+      score += `<span class="pct ${p >= 80 ? "hi" : p >= 50 ? "mid" : "lo"}">${p}%</span>`;
+    }
+    // Letter or pass/fail grades are shown under the score.
+    if (g.grade != null && String(g.grade) !== String(g.score) && !/^[\d.]+%?$/.test(g.grade)) {
+      score += `<small>${esc(g.grade)}</small>`;
+    }
+  }
+  const when = g.gradedAt ? esc(fmtDate(g.gradedAt))
+    : g.due ? `<small>Hạn / due ${esc(fmtDate(g.due))}</small>` : `<small>—</small>`;
+  return `<tr>
+    <td class="subject">${esc(g.subject)}</td>
+    <td><a href="${esc(g.url)}" target="_blank" rel="noopener">${esc(g.name)}</a>${badges.length ? "<br>" + badges.join("") : ""}</td>
+    <td class="when">${when}</td>
+    <td class="score">${score}</td>
+    <td><span class="badge b-type">${type}</span></td>
+  </tr>`;
+}
+
+function gradedTable(items) {
+  return `<table>
+    <thead><tr><th>Môn · Subject</th><th>Bài · Item</th><th>Ngày chấm · Graded</th><th>Điểm · Score</th><th>Loại · Type</th></tr></thead>
+    <tbody>${items.map(gradedRow).join("")}</tbody>
+  </table>`;
+}
+
+function renderGraded() {
+  const box = $("graded");
+  if (!$("show-graded").checked) { box.innerHTML = ""; return; }
+  const items = visibleGraded();
+  const scored = items.filter((g) => g.score != null && g.points > 0);
+  const avg = scored.length
+    ? Math.round((scored.reduce((t, g) => t + g.score / g.points, 0) / scored.length) * 100) : null;
+  let html = `<div class="graded-head"><h2>Điểm đã chấm · Graded work (${items.length})</h2>
+    <small>Mới nhất trước${avg != null ? ` · Trung bình / average ${avg}%` : ""} · Newest first.
+    Chỉ gồm điểm giáo viên đã công bố. · Only scores the teacher has released.</small></div>`;
+  if (!items.length) {
+    html += `<div class="empty">Chưa có bài nào được chấm điểm. · No graded work yet.</div>`;
+  } else if ($("group").checked) {
+    const groups = new Map();
+    for (const g of items) {
+      if (!groups.has(g.subject)) groups.set(g.subject, []);
+      groups.get(g.subject).push(g);
+    }
+    html += [...groups.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0], "vi"))
+      .map(([s, its]) => `<h2 class="group">${esc(s)} (${its.length})</h2>${gradedTable(its)}`)
+      .join("");
+  } else {
+    html += gradedTable(items);
+  }
+  box.innerHTML = html;
 }
 
 function exportCsv() {
@@ -249,7 +331,7 @@ document.querySelectorAll(".card").forEach((b) =>
     render();
   })
 );
-["search", "course", "show-nodate", "show-closed", "show-offline", "show-old", "group"].forEach((id) =>
+["search", "course", "show-nodate", "show-closed", "show-offline", "show-old", "group", "show-graded"].forEach((id) =>
   $(id).addEventListener("input", () => state.data && render())
 );
 $("refresh").addEventListener("click", load);

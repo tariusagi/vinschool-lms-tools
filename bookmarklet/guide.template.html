@@ -74,6 +74,9 @@
   .preview .c.b { border-top-color: var(--blue); } .preview .c.b b { color: var(--blue); }
   .preview .c.y { border-top-color: var(--amber); } .preview .c.y b { color: var(--amber); }
   .preview table { width: 100%; border-collapse: collapse; background: #fff; }
+  .preview .head2 { background: #f0f2f8; color: #2b3a55; padding: 8px 14px; font-weight: 600; border-top: 2px solid var(--line); }
+  .pct { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; font-weight: 600; }
+  .pct.hi { background: #e3f5ea; color: #22753f; } .pct.mid { background: #fdf3dc; color: #9a6312; } .pct.lo { background: #fde8e8; color: #c53030; }
   .preview td, .preview th { padding: 7px 10px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
   .preview th { background: #f0f2f6; font-size: 12.5px; color: var(--muted); }
   .badge { display: inline-block; font-size: 12px; padding: 0 8px; border-radius: 999px; margin: 2px 4px 0 0; white-space: nowrap; }
@@ -99,7 +102,7 @@
 <header class="hero">
   <div class="wrap">
     <h1>Xem nhanh tất cả bài chưa làm của con trên LMS Vinschool</h1>
-    <p>Chỉ một nút bấm trên trình duyệt: hiện ngay danh sách bài <b>quá hạn</b> và <b>sắp đến hạn</b> của <b>tất cả các môn</b>, thay vì phải mở từng môn một.</p>
+    <p>Chỉ một nút bấm trên trình duyệt: hiện ngay danh sách bài <b>quá hạn</b> và <b>sắp đến hạn</b> của <b>tất cả các môn</b>, thay vì phải mở từng môn một. Bên dưới là <b>điểm các bài đã chấm</b>, mới nhất trước.</p>
     <div class="chips">
       <span class="chip">✔ Miễn phí</span>
       <span class="chip">✔ Không cần cài phần mềm</span>
@@ -135,8 +138,14 @@
           <tr><td>Toán</td><td>Phiếu bài tập bài 7.2<br><span class="badge b-b">Sắp tới</span><span class="badge b-today">Hạn hôm nay</span></td><td>04/12 21:00<br><span class="muted">còn 5 giờ</span></td></tr>
           <tr><td>Tiếng Anh</td><td>Lesson 4.2 Listening<br><span class="badge b-b">Sắp tới</span></td><td>08/12 20:00<br><span class="muted">còn 4 ngày</span></td></tr>
         </table>
+        <div class="head2">Điểm đã chấm <span class="muted">· trung bình 84%</span></div>
+        <table>
+          <tr><th>Môn</th><th>Bài</th><th>Điểm</th></tr>
+          <tr><td>Toán</td><td>Kiểm tra 15 phút lần 2</td><td><b>9 / 10</b> <span class="pct hi">90%</span></td></tr>
+          <tr><td>Khoa học</td><td>Phiếu thực hành bài 3<br><span class="badge b-y">Nộp muộn</span></td><td><b>6,5 / 10</b> <span class="pct mid">65%</span></td></tr>
+        </table>
       </div>
-      <p class="muted">Bấm vào tên bài để mở bài đó trên LMS. Có thể lọc theo môn, tìm kiếm, và tải danh sách về file Excel (CSV).</p>
+      <p class="muted">Bấm vào tên bài để mở bài đó trên LMS. Có thể lọc theo môn, tìm kiếm, và tải danh sách về file Excel (CSV). Phần <b>Điểm đã chấm</b> hiện sẵn; bỏ chọn ô <i>Hiện điểm đã chấm</i> nếu không muốn người khác nhìn thấy điểm của con.</p>
     </section>
 
     <!-- SETUP -->
@@ -233,6 +242,7 @@
         <tr><td><span class="badge b-y">Chưa có hạn</span></td><td>Bài không đặt hạn nộp. Phần lớn là <b>bài luyện tập tự chọn</b> (thường rất nhiều), nên được <b>ẩn</b> khỏi danh sách chính. Bấm vào ô này để xem. Hãy hỏi giáo viên bài nào là bắt buộc.</td></tr>
         <tr><td><span class="badge b-g">Đã đóng</span></td><td>Đã khoá, <b>không nộp được nữa</b> (đã lỡ). Cũng được ẩn, bấm vào ô để xem.</td></tr>
         <tr><td><span class="badge b-r">Thiếu</span></td><td>LMS đánh dấu bài này là còn thiếu.</td></tr>
+        <tr><td><span class="pct hi">90%</span> <span class="pct mid">65%</span> <span class="pct lo">40%</span></td><td>Phần <b>Điểm đã chấm</b>: tỉ lệ điểm so với điểm tối đa. Xanh từ 80% trở lên, vàng từ 50%, đỏ dưới 50%.</td></tr>
       </table>
     </section>
 
@@ -244,7 +254,7 @@
         <summary>Công cụ này có an toàn không?</summary>
         <div class="in">
           <ul>
-            <li><b>Chỉ xem:</b> công cụ chỉ đọc danh sách bài tập. Nó <b>không</b> nộp bài, <b>không</b> làm bài kiểm tra, <b>không</b> thay đổi bất cứ thứ gì.</li>
+            <li><b>Chỉ xem:</b> công cụ chỉ đọc danh sách bài tập và điểm. Nó <b>không</b> nộp bài, <b>không</b> làm bài kiểm tra, <b>không</b> thay đổi bất cứ thứ gì.</li>
             <li><b>Không cần mật khẩu:</b> công cụ dùng luôn phiên đăng nhập LMS đang mở trên trình duyệt. Nó không hỏi và không lưu mật khẩu.</li>
             <li><b>Dữ liệu không rời khỏi máy:</b> mọi thứ chạy ngay trong trình duyệt của bạn. Không có dữ liệu nào được gửi đi nơi khác.</li>
             <li><b>Mã nguồn công khai:</b> ai cũng có thể xem toàn bộ mã tại <a href="https://github.com/tariusagi/vinschool-lms-tools" target="_blank" rel="noopener">GitHub</a>.</li>
@@ -288,6 +298,7 @@
             <li>Bài làm trên giấy / trên lớp bị ẩn; bật ô <i>Hiện bài không nộp online</i> để xem.</li>
             <li>Bài có hạn nộp <b>trước năm học hiện tại</b> (trước ngày 1/8) thường là bài cũ còn sót lại từ năm trước, không phải bài tập thật, nên được ẩn. Bật ô <i>Hiện bài cũ</i> để xem.</li>
             <li>Chỉ đọc các môn của <b>năm học hiện tại</b>.</li>
+            <li>Phần điểm chỉ gồm điểm <b>giáo viên đã công bố</b> trên LMS. Điểm chưa công bố, nhận xét và điểm tổng kết môn không có ở đây; xem trong mục <b>Điểm</b> của từng môn trên LMS.</li>
           </ul>
           <p>Khi có điều gì chưa rõ, thông tin trên LMS và từ giáo viên là chính xác nhất.</p>
         </div>
