@@ -38,8 +38,14 @@ After changing `collector.js`, `bookmarklet/overlay.js` or `bookmarklet/guide.te
 node bookmarklet/build.js
 ```
 
-This regenerates `docs/index.html` (with the bookmark link embedded) and `bookmarklet/bookmarklet.txt`.
+This regenerates `docs/vs.js` (the full tool), `docs/index.html` (with the bookmark link embedded) and `bookmarklet/bookmarklet.txt`.
 The version shown to users is the build date.
+
+The bookmark is a small loader. Each click checks that the page is on the LMS, then loads the latest
+`https://tariusagi.github.io/vinschool-lms-tools/vs.js` with a timestamp, so pushing a new `docs/vs.js`
+updates every installed bookmark. Bookmarks installed before 5 December 2026 contain the whole tool and
+do not update; those need to be dragged again once. Anyone who can push to this repository can change
+the code that runs in parents' LMS sessions, so protect push access accordingly.
 
 ## Limits
 
