@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Unfinished work – Vinschool LMS</title>
+<link rel="stylesheet" href="results.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Bài chưa hoàn thành <span class="en">Unfinished work</span></h1>
+    <p id="meta" class="meta">Đang tải… Loading…</p>
+  </div>
+  <div class="actions">
+    <button id="refresh">↻ Làm mới / Refresh</button>
+    <button id="csv" disabled>⤓ CSV</button>
+    <button id="print" disabled>🖨 In / Print</button>
+  </div>
+</header>
+
+<main>
+  <div id="message" class="message hidden"></div>
+
+  <section id="summary" class="summary hidden">
+    <button class="card overdue" data-cat="overdue"><b id="n-overdue">0</b><span>Quá hạn<br><small>Overdue – can still submit</small></span></button>
+    <button class="card upcoming" data-cat="upcoming"><b id="n-upcoming">0</b><span>Sắp tới<br><small>Upcoming</small></span></button>
+    <button class="card nodate" data-cat="nodate"><b id="n-nodate">0</b><span>Chưa có hạn<br><small>No due date – mostly practice, hidden</small></span></button>
+    <button class="card closed" data-cat="closed"><b id="n-closed">0</b><span>Đã đóng<br><small>Closed – missed, hidden</small></span></button>
+  </section>
+  <p id="hint" class="hint hidden">Danh sách chính chỉ gồm bài <b>quá hạn</b> và <b>sắp tới</b>. Bấm vào ô "Chưa có hạn" hoặc "Đã đóng" để xem các bài đó.<br>
+    The main list shows only <b>overdue</b> and <b>upcoming</b> work. Click the "No due date" or "Closed" card to see those items. Many no-due-date items are optional practice (for example paired basic/advanced worksheets), so check with the teacher which ones are expected.</p>
+
+  <section id="filters" class="filters hidden">
+    <input id="search" type="search" placeholder="Tìm bài… / Search…">
+    <select id="course"><option value="">Tất cả môn / All subjects</option></select>
+    <label><input type="checkbox" id="show-nodate"> Hiện bài chưa có hạn / Show no-due-date</label>
+    <label><input type="checkbox" id="show-closed"> Hiện bài đã đóng / Show closed</label>
+    <label><input type="checkbox" id="show-offline"> Hiện bài không nộp online / Show non-online items</label>
+    <label><input type="checkbox" id="group"> Nhóm theo môn / Group by subject</label>
+  </section>
+
+  <section id="list"></section>
+
+  <section id="errors" class="errors hidden"></section>
+
+  <footer>
+    Chỉ đọc: tiện ích này chỉ xem dữ liệu, không nộp bài hay thay đổi gì. Dữ liệu không rời khỏi máy.<br>
+    Read-only: this extension only reads data from the LMS; it never submits or changes anything, and nothing is sent anywhere else.
+  </footer>
+</main>
+
+<script src="collector.js"></script>
+<script src="results.js"></script>
+</body>
+</html>

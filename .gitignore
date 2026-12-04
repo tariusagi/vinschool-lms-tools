@@ -1,0 +1,16 @@
+# Secrets and local settings: never commit
+.env
+.env.*
+*.token
+.claude/settings.local.json
+
+# Exported data from the tools (may contain a child's assignment list)
+unfinished-work-*.csv
+
+# OS / editor clutter
+Thumbs.db
+.DS_Store
+.vscode/
+
+# Personal notes: keep local only
+vschool-lms-map.html

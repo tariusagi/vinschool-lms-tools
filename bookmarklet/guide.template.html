@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xem nhanh bài chưa làm của con trên LMS Vinschool – hướng dẫn cài đặt</title>
+<meta name="description" content="Một nút bấm trên trình duyệt giúp phụ huynh xem tất cả bài quá hạn và sắp đến hạn của con trên LMS Vinschool. Miễn phí, chỉ đọc, không cần cài phần mềm.">
+<style>
+  :root {
+    --ink: #1f2933; --muted: #5f6b7a; --line: #dde3ea; --bg: #f5f7f9; --card: #fff;
+    --main: #0f6e6e; --main-2: #138a8a; --accent: #f5b301; --accent-ink: #3d2c00;
+    --red: #c53030; --blue: #2b6cb0; --amber: #b7791f; --grey: #718096; --green: #2f855a;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.6; font-size: 17px; }
+  a { color: var(--main); }
+  .hero { background: linear-gradient(135deg, var(--main), var(--main-2)); color: #fff; padding: 40px 20px 46px; }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  .hero h1 { margin: 0 0 10px; font-size: 30px; line-height: 1.25; }
+  .hero p { margin: 0; font-size: 18px; opacity: .95; }
+  .hero .chips { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .hero .chip { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 4px 12px; font-size: 14.5px; }
+  main { padding: 0 20px 50px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; margin-top: 20px; }
+  h2 { margin: 0 0 12px; font-size: 22px; color: var(--main); }
+  h3 { margin: 18px 0 8px; font-size: 18px; }
+  .notice { background: #fff8e1; border: 1px solid #f3dc8a; border-radius: 12px; padding: 12px 16px; font-size: 15.5px; margin-top: 20px; }
+  .notice.mobile { display: none; background: #e8f4fd; border-color: #b9dcf5; }
+  @media (pointer: coarse), (max-width: 700px) { .notice.mobile { display: block; } }
+  .muted { color: var(--muted); font-size: 15px; }
+
+  /* Steps */
+  .step { display: grid; grid-template-columns: 52px 1fr; gap: 16px; padding: 18px 0; border-top: 1px dashed var(--line); }
+  .step:first-of-type { border-top: none; padding-top: 4px; }
+  .num { width: 46px; height: 46px; border-radius: 50%; background: var(--main); color: #fff; font-weight: 700; font-size: 22px; display: flex; align-items: center; justify-content: center; }
+  .step h3 { margin: 6px 0 6px; }
+  .step p { margin: 6px 0; }
+  kbd { display: inline-block; background: #fff; border: 1px solid #c9d1da; border-bottom-width: 3px; border-radius: 6px; padding: 0 8px; font-family: inherit; font-size: 15px; line-height: 1.6; }
+
+  /* Fake browser to show the bookmarks bar */
+  .browser { border: 1px solid #c9d1da; border-radius: 10px; overflow: hidden; margin: 12px 0 6px; background: #fff; font-size: 13.5px; max-width: 520px; }
+  .browser .bar1 { background: #e9edf1; padding: 7px 10px; display: flex; gap: 6px; align-items: center; }
+  .browser .dot { width: 10px; height: 10px; border-radius: 50%; background: #c9d1da; }
+  .browser .url { flex: 1; background: #fff; border-radius: 999px; padding: 2px 12px; color: var(--muted); margin-left: 8px; }
+  .browser .bar2 { background: #f6f8fa; border-top: 1px solid #dde3ea; border-bottom: 1px solid #dde3ea; padding: 5px 10px; display: flex; gap: 14px; color: var(--muted); }
+  .browser .bar2 .new { color: var(--ink); font-weight: 600; background: #fff3c4; border-radius: 6px; padding: 0 6px; outline: 2px dashed var(--accent); }
+  .browser .page { height: 34px; }
+
+  /* The draggable button */
+  .dragzone { text-align: center; margin: 14px 0 6px; padding: 18px 10px; border: 2px dashed #e2c25a; border-radius: 14px; background: #fffbea; }
+  a.bm { display: inline-block; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 20px; padding: 14px 26px; border-radius: 12px; text-decoration: none; cursor: grab; box-shadow: 0 3px 0 #c98f00; }
+  a.bm:active { cursor: grabbing; }
+  .dragzone .arrow { display: block; font-size: 15px; color: var(--muted); margin-bottom: 10px; }
+  .toast { display: none; margin-top: 10px; color: var(--red); font-size: 15px; }
+
+  details { border: 1px solid var(--line); border-radius: 12px; margin: 10px 0; background: #fff; }
+  details summary { cursor: pointer; padding: 12px 16px; font-weight: 600; list-style: none; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::before { content: "＋ "; color: var(--main); }
+  details[open] summary::before { content: "－ "; }
+  details .in { padding: 0 16px 14px; }
+  details ol { padding-left: 22px; margin: 6px 0; }
+  textarea { width: 100%; height: 64px; font-family: Consolas, monospace; font-size: 11px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  button.copy { background: var(--main); color: #fff; border: 0; border-radius: 8px; padding: 9px 18px; font: inherit; font-size: 15.5px; cursor: pointer; margin-top: 6px; }
+
+  /* Preview of the result */
+  .preview { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-top: 10px; font-size: 14px; }
+  .preview .head { background: #2b3a55; color: #fff; padding: 10px 14px; font-weight: 600; }
+  .preview .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px; background: #f6f7fb; }
+  .preview .c { background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--grey); border-radius: 8px; padding: 6px 8px; }
+  .preview .c b { font-size: 20px; display: block; line-height: 1.2; }
+  .preview .c.r { border-top-color: var(--red); } .preview .c.r b { color: var(--red); }
+  .preview .c.b { border-top-color: var(--blue); } .preview .c.b b { color: var(--blue); }
+  .preview .c.y { border-top-color: var(--amber); } .preview .c.y b { color: var(--amber); }
+  .preview table { width: 100%; border-collapse: collapse; background: #fff; }
+  .preview td, .preview th { padding: 7px 10px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .preview th { background: #f0f2f6; font-size: 12.5px; color: var(--muted); }
+  .badge { display: inline-block; font-size: 12px; padding: 0 8px; border-radius: 999px; margin: 2px 4px 0 0; white-space: nowrap; }
+  .b-r { background: #fde8e8; color: var(--red); } .b-b { background: #e6f0fb; color: var(--blue); }
+  .b-y { background: #fdf3dc; color: var(--amber); } .b-g { background: #edf0f4; color: var(--grey); }
+  .b-today { background: var(--accent); color: var(--accent-ink); }
+  @media (max-width: 640px) { .preview .cards { grid-template-columns: repeat(2, 1fr); } .hero h1 { font-size: 25px; } }
+
+  table.legend { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+  table.legend td { padding: 8px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+  table.legend tr:first-child td { border-top: none; }
+  table.legend td:first-child { white-space: nowrap; width: 1%; }
+
+  footer { color: var(--muted); font-size: 14px; margin-top: 30px; text-align: center; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>Xem nhanh tất cả bài chưa làm của con trên LMS Vinschool</h1>
+    <p>Chỉ một nút bấm trên trình duyệt: hiện ngay danh sách bài <b>quá hạn</b> và <b>sắp đến hạn</b> của <b>tất cả các môn</b>, thay vì phải mở từng môn một.</p>
+    <div class="chips">
+      <span class="chip">✔ Miễn phí</span>
+      <span class="chip">✔ Không cần cài phần mềm</span>
+      <span class="chip">✔ Chỉ xem, không thay đổi gì</span>
+      <span class="chip">✔ Cài đặt trong 1 phút</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <div class="notice mobile">📱 <b>Bạn đang xem trên điện thoại.</b> Công cụ này dùng trên <b>máy tính</b>. Hãy mở trang này trên máy tính của con (hoặc của bạn) rồi làm theo các bước bên dưới. Bạn có thể gửi đường link trang này cho chính mình qua Zalo hoặc email.</div>
+
+    <div class="notice">ℹ️ Đây là công cụ <b>do phụ huynh tự làm</b> để dùng chung, <b>không phải sản phẩm chính thức của Vinschool</b>. Nếu có thắc mắc về bài tập hay điểm số, hãy liên hệ giáo viên của con.</div>
+
+    <!-- WHAT YOU GET -->
+    <section class="card">
+      <h2>Bạn sẽ thấy gì?</h2>
+      <p>Khi bấm nút, một bảng hiện lên ngay trên trang LMS, ví dụ như sau <span class="muted">(dữ liệu minh hoạ)</span>:</p>
+      <div class="preview" aria-hidden="true">
+        <div class="head">Bài chưa hoàn thành</div>
+        <div class="cards">
+          <div class="c r"><b>3</b>Quá hạn</div>
+          <div class="c b"><b>5</b>Sắp tới</div>
+          <div class="c y"><b>120</b>Chưa có hạn</div>
+          <div class="c"><b>4</b>Đã đóng</div>
+        </div>
+        <table>
+          <tr><th>Môn</th><th>Bài</th><th>Hạn nộp</th></tr>
+          <tr><td>Ngữ văn</td><td>Quiz tự học tuần 15<br><span class="badge b-r">Quá hạn</span><span class="badge b-r">Thiếu</span></td><td>22/11 23:59<br><span class="muted">trễ 12 ngày</span></td></tr>
+          <tr><td>Toán</td><td>Phiếu bài tập bài 7.2<br><span class="badge b-b">Sắp tới</span><span class="badge b-today">Hạn hôm nay</span></td><td>04/12 21:00<br><span class="muted">còn 5 giờ</span></td></tr>
+          <tr><td>Tiếng Anh</td><td>Lesson 4.2 Listening<br><span class="badge b-b">Sắp tới</span></td><td>08/12 20:00<br><span class="muted">còn 4 ngày</span></td></tr>
+        </table>
+      </div>
+      <p class="muted">Bấm vào tên bài để mở bài đó trên LMS. Có thể lọc theo môn, tìm kiếm, và tải danh sách về file Excel (CSV).</p>
+    </section>
+
+    <!-- SETUP -->
+    <section class="card" id="cai-dat">
+      <h2>Cài đặt (chỉ làm một lần)</h2>
+      <p>Cần: <b>máy tính</b> (Windows hoặc Mac) với trình duyệt <b>Chrome</b>, <b>Cốc Cốc</b> hoặc <b>Edge</b>.</p>
+
+      <div class="step">
+        <div class="num">1</div>
+        <div>
+          <h3>Bật thanh dấu trang</h3>
+          <p>Trên máy tính, mở trang này bằng Chrome, Cốc Cốc hoặc Edge, rồi bấm cùng lúc:</p>
+          <p><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd> &nbsp;<span class="muted">(máy Mac: <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd>)</span></p>
+          <p>Một thanh mỏng sẽ hiện ngay dưới ô địa chỉ. Đó là <b>thanh dấu trang</b> (trong Edge gọi là <i>thanh Mục yêu thích</i>).</p>
+          <div class="browser" aria-hidden="true">
+            <div class="bar1"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="url">lms.vinschool.edu.vn</span></div>
+            <div class="bar2"><span>Gmail</span><span>YouTube</span><span class="new">📋 LMS: Bài chưa xong</span></div>
+            <div class="page"></div>
+          </div>
+          <p class="muted">Nếu thanh đã hiện sẵn thì bỏ qua bước này. Nếu bấm phím mà thanh biến mất, nghĩa là nó vừa bị tắt: bấm lại một lần nữa.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="num">2</div>
+        <div>
+          <h3>Kéo nút vàng lên thanh dấu trang</h3>
+          <p>Bấm giữ chuột trái vào nút vàng bên dưới, <b>kéo lên thanh dấu trang</b> vừa bật ở bước 1, rồi thả chuột.</p>
+          <div class="dragzone">
+            <span class="arrow">⬆ Kéo nút này lên thanh dấu trang ⬆</span>
+            <a class="bm" id="bm" href="{{BOOKMARKLET_HREF}}" title="Kéo nút này lên thanh dấu trang">📋 LMS: Bài chưa xong</a>
+            <div class="toast" id="toast">Đừng bấm vào nút ở đây, hãy <b>kéo</b> nó lên thanh dấu trang. Sau đó bấm nút trên thanh dấu trang khi đang ở trang LMS.</div>
+          </div>
+          <p>Xong! Nút <b>📋 LMS: Bài chưa xong</b> giờ đã nằm trên thanh dấu trang.</p>
+
+          <details>
+            <summary>Không kéo được? Cách cài bằng tay</summary>
+            <div class="in">
+              <ol>
+                <li>Bấm nút <b>Sao chép mã</b> bên dưới.</li>
+                <li>Bấm chuột phải vào chỗ trống trên thanh dấu trang, chọn <b>Thêm trang…</b> (Chrome, Cốc Cốc) hoặc <b>Thêm mục yêu thích</b> (Edge).</li>
+                <li>Ô <b>Tên</b>: gõ <code>LMS: Bài chưa xong</code></li>
+                <li>Ô <b>URL</b> (hoặc <b>Địa chỉ</b>): xoá hết nội dung cũ, rồi bấm <kbd>Ctrl</kbd> + <kbd>V</kbd> để dán.</li>
+                <li>Bấm <b>Lưu</b>.</li>
+              </ol>
+              <textarea id="code" readonly>{{BOOKMARKLET_HREF}}</textarea>
+              <button class="copy" id="copy">Sao chép mã</button> <span id="copied" class="muted"></span>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- USE -->
+    <section class="card" id="su-dung">
+      <h2>Cách dùng hằng ngày</h2>
+      <div class="step">
+        <div class="num">1</div>
+        <div>
+          <h3>Mở LMS và đăng nhập tài khoản của con</h3>
+          <p>Vào <a href="https://lms.vinschool.edu.vn/" target="_blank" rel="noopener">lms.vinschool.edu.vn</a> và đăng nhập như bình thường (nút <b>STUDENT LOGIN</b>). Nếu trình duyệt đã đăng nhập sẵn thì không cần làm lại.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <div>
+          <h3>Bấm nút “📋 LMS: Bài chưa xong” trên thanh dấu trang</h3>
+          <p>Bấm khi đang ở <b>bất kỳ trang nào của LMS</b>. Chờ khoảng <b>20 giây</b> để công cụ đọc hết các môn.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <div>
+          <h3>Xem danh sách</h3>
+          <p>Bấm vào tên bài để mở bài đó trong tab mới. Bấm <b>✕ Đóng</b> hoặc phím <kbd>Esc</kbd> để đóng bảng.</p>
+        </div>
+      </div>
+
+      <h3>Ý nghĩa các ô màu</h3>
+      <table class="legend">
+        <tr><td><span class="badge b-r">Quá hạn</span></td><td>Đã qua hạn nộp nhưng LMS <b>vẫn cho nộp</b>. Nên làm những bài này trước.</td></tr>
+        <tr><td><span class="badge b-b">Sắp tới</span></td><td>Chưa đến hạn. Bài có thêm nhãn <span class="badge b-today">Hạn hôm nay</span> cần làm ngay trong ngày.</td></tr>
+        <tr><td><span class="badge b-y">Chưa có hạn</span></td><td>Bài không đặt hạn nộp. Phần lớn là <b>bài luyện tập tự chọn</b> (thường rất nhiều), nên được <b>ẩn</b> khỏi danh sách chính. Bấm vào ô này để xem. Hãy hỏi giáo viên bài nào là bắt buộc.</td></tr>
+        <tr><td><span class="badge b-g">Đã đóng</span></td><td>Đã khoá, <b>không nộp được nữa</b> (đã lỡ). Cũng được ẩn, bấm vào ô để xem.</td></tr>
+        <tr><td><span class="badge b-r">Thiếu</span></td><td>LMS đánh dấu bài này là còn thiếu.</td></tr>
+      </table>
+    </section>
+
+    <!-- FAQ -->
+    <section class="card" id="hoi-dap">
+      <h2>Câu hỏi thường gặp</h2>
+
+      <details>
+        <summary>Công cụ này có an toàn không?</summary>
+        <div class="in">
+          <ul>
+            <li><b>Chỉ xem:</b> công cụ chỉ đọc danh sách bài tập. Nó <b>không</b> nộp bài, <b>không</b> làm bài kiểm tra, <b>không</b> thay đổi bất cứ thứ gì.</li>
+            <li><b>Không cần mật khẩu:</b> công cụ dùng luôn phiên đăng nhập LMS đang mở trên trình duyệt. Nó không hỏi và không lưu mật khẩu.</li>
+            <li><b>Dữ liệu không rời khỏi máy:</b> mọi thứ chạy ngay trong trình duyệt của bạn. Không có dữ liệu nào được gửi đi nơi khác.</li>
+            <li><b>Mã nguồn công khai:</b> ai cũng có thể xem toàn bộ mã tại <a href="https://github.com/tariusagi/vinschool-lms-tools" target="_blank" rel="noopener">GitHub</a>.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary>⚠️ Chỉ cài từ trang này</summary>
+        <div class="in">
+          <p>Một nút dấu trang có thể chứa bất kỳ đoạn mã nào. Nếu ai đó gửi cho bạn một "nút LMS" qua tin nhắn hay file, <b>đừng cài</b>. Chỉ cài từ chính trang này, để chắc chắn bạn dùng đúng phiên bản an toàn.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Bấm nút mà không thấy gì, hoặc báo “Chưa đăng nhập”?</summary>
+        <div class="in">
+          <ul>
+            <li>Hãy chắc chắn bạn đang ở một trang của <b>lms.vinschool.edu.vn</b> (không phải trang đăng nhập) rồi mới bấm nút.</li>
+            <li>Nếu báo “Chưa đăng nhập”: đăng nhập LMS bằng tài khoản của con, rồi bấm lại.</li>
+            <li>Nếu bấm ở trang khác, công cụ sẽ hỏi có muốn mở LMS không.</li>
+            <li>Chờ đủ khoảng 20 giây; con học nhiều môn thì có thể lâu hơn một chút.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details>
+        <summary>Vì sao có rất nhiều bài “Chưa có hạn”?</summary>
+        <div class="in">
+          <p>Nhiều giáo viên tải sẵn bài luyện tập cho cả năm học từ đầu năm, và không đặt hạn nộp. Ví dụ có môn có sẵn cả phiếu cơ bản và phiếu nâng cao cho từng bài, học sinh không cần làm hết. Vì vậy những bài này được ẩn khỏi danh sách chính. Hãy hỏi giáo viên nếu không chắc bài nào là bắt buộc.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Danh sách có đầy đủ 100% không?</summary>
+        <div class="in">
+          <p>Gần như đầy đủ, nhưng có vài giới hạn:</p>
+          <ul>
+            <li>Bài kiểm tra hoặc thảo luận <b>không tính điểm</b> không có trong danh sách.</li>
+            <li>Bài làm qua <b>công cụ bên ngoài</b> có thể vẫn hiện "chưa xong" một thời gian sau khi con đã làm.</li>
+            <li>Bài làm trên giấy / trên lớp bị ẩn; bật ô <i>Hiện bài không nộp online</i> để xem.</li>
+            <li>Chỉ đọc các môn của <b>năm học hiện tại</b>.</li>
+          </ul>
+          <p>Khi có điều gì chưa rõ, thông tin trên LMS và từ giáo viên là chính xác nhất.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Trình duyệt của con ghi “Được quản lý bởi stu.vinschool.edu.vn” thì sao?</summary>
+        <div class="in">
+          <p>Đó là khi con đăng nhập <b>vào chính trình duyệt</b> (hồ sơ Chrome) bằng tài khoản trường, nên trường quản lý hồ sơ đó. Nếu trong hồ sơ này bạn không thêm được dấu trang, hãy cài ở <b>trình duyệt hoặc hồ sơ của bạn</b>, rồi đăng nhập LMS bằng tài khoản của con ở đó. Công cụ hoạt động như nhau.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Dùng trên điện thoại hoặc máy tính bảng được không?</summary>
+        <div class="in">
+          <p>Không khuyến khích. Trình duyệt điện thoại không có thanh dấu trang và không cho kéo thả, nên rất khó dùng. Hãy dùng máy tính.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Làm sao cập nhật hoặc gỡ bỏ?</summary>
+        <div class="in">
+          <ul>
+            <li><b>Cập nhật:</b> nếu nút ngừng hoạt động (ví dụ sau khi LMS thay đổi), quay lại trang này, xoá nút cũ và kéo nút mới lên. Phiên bản hiện tại: <b>{{VERSION}}</b> (ghi ở cuối bảng kết quả).</li>
+            <li><b>Gỡ bỏ:</b> bấm chuột phải vào nút trên thanh dấu trang, chọn <b>Xoá</b>. Không còn gì khác trên máy.</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <footer>
+      Công cụ do phụ huynh tự phát triển, không liên kết với Vinschool. Phiên bản {{VERSION}} ·
+      <a href="https://github.com/tariusagi/vinschool-lms-tools" target="_blank" rel="noopener">Mã nguồn trên GitHub</a>
+    </footer>
+  </div>
+</main>
+
+<script>
+  // Clicking the button on this page does nothing useful: explain that it must be dragged.
+  document.getElementById("bm").addEventListener("click", function (e) {
+    e.preventDefault();
+    document.getElementById("toast").style.display = "block";
+  });
+  document.getElementById("copy").addEventListener("click", async function () {
+    var t = document.getElementById("code");
+    try { await navigator.clipboard.writeText(t.value); }
+    catch (e) { t.select(); document.execCommand("copy"); }
+    document.getElementById("copied").textContent = "Đã sao chép ✔";
+  });
+</script>
+</body>
+</html>

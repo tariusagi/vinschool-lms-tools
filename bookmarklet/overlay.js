@@ -1,0 +1,172 @@
+/* Bookmarklet UI. build.js joins ../unfinished-work-extension/collector.js with
+   this file, wraps both in one function, and turns it into a javascript: link.
+   Read-only: it only shows what collectUnfinishedWork() reads with GET requests. */
+async function vsShowUnfinished() {
+  const LMS = "https://lms.vinschool.edu.vn";
+  if (location.origin !== LMS) {
+    if (confirm("Hãy mở LMS Vinschool và đăng nhập trước, rồi bấm lại bookmark này.\nOpen the Vinschool LMS and sign in first, then click this bookmark again.\n\nMở LMS ngay? / Open the LMS now?")) {
+      location.href = LMS + "/";
+    }
+    return;
+  }
+
+  const ID = "vs-unfinished-overlay";
+  const old = document.getElementById(ID);
+  if (old) old.remove();
+  const host = document.createElement("div");
+  host.id = ID;
+  host.style.cssText = "position:fixed;inset:0;z-index:2147483647;";
+  document.body.appendChild(host);
+  const root = host.attachShadow({ mode: "open" });
+
+  root.innerHTML = `<style>
+    *{box-sizing:border-box}
+    .bg{position:absolute;inset:0;background:rgba(20,26,45,.55);display:flex;justify-content:center;align-items:flex-start;padding:28px 16px;overflow:auto;font-family:"Segoe UI",system-ui,Arial,sans-serif;color:#1c2233}
+    .panel{background:#f6f7fb;border-radius:14px;width:min(1100px,100%);box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
+    header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(120deg,#1d2a57,#2f3f7a);color:#fff;padding:16px 20px}
+    h1{margin:0;font-size:19px} h1 span{font-weight:400;opacity:.75;font-size:14px;margin-left:6px}
+    .meta{font-size:13px;opacity:.85;margin-top:3px}
+    header button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer;margin-left:6px}
+    header button:hover{background:rgba(255,255,255,.28)}
+    .body{padding:16px 20px 20px}
+    .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
+    .card{display:flex;gap:10px;align-items:center;text-align:left;font:inherit;cursor:pointer;background:#fff;border:1px solid #dfe3ee;border-top:4px solid #718096;border-radius:10px;padding:10px 12px}
+    .card b{font-size:24px;min-width:30px} .card small{color:#5d6478}
+    .card.overdue{border-top-color:#c53030}.card.overdue b{color:#c53030}
+    .card.upcoming{border-top-color:#2b6cb0}.card.upcoming b{color:#2b6cb0}
+    .card.nodate{border-top-color:#b7791f}.card.nodate b{color:#b7791f}
+    .card.closed b{color:#718096} .card.on{outline:2px solid #2f3f7a}
+    .hint{font-size:12.5px;color:#5d6478;margin:0 0 10px}
+    .filters{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:13.5px;margin-bottom:10px}
+    .filters input[type=search],.filters select{padding:6px 10px;border:1px solid #dfe3ee;border-radius:8px;font:inherit;background:#fff}
+    table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #dfe3ee;border-radius:10px;overflow:hidden;margin-bottom:12px}
+    th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #dfe3ee;font-size:13.5px;vertical-align:top}
+    th{background:#f0f2f8;color:#2f3f7a;font-size:12.5px} tr:last-child td{border-bottom:none}
+    td a{color:#1d2a57;font-weight:600;text-decoration:none} td a:hover{text-decoration:underline}
+    td small{display:block;color:#5d6478} .nowrap{white-space:nowrap}
+    h2{font-size:15px;color:#1d2a57;margin:14px 0 6px}
+    .badge{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:999px;margin:2px 4px 0 0;white-space:nowrap}
+    .overdue-b{background:#fde8e8;color:#c53030}.upcoming-b{background:#e6f0fb;color:#2b6cb0}.nodate-b{background:#fdf3dc;color:#b7791f}.closed-b{background:#edf0f4;color:#718096}
+    .today{background:#f2b600;color:#3a2c00}.note{background:#f3f4f7;color:#5d6478}.type{background:#eef1fa;color:#2f3f7a}
+    .msg{background:#fff;border:1px solid #dfe3ee;border-left:5px solid #f2b600;border-radius:10px;padding:14px 16px}
+    .msg.err{border-left-color:#c53030}
+    .empty{background:#fff;border:1px dashed #dfe3ee;border-radius:10px;padding:22px;text-align:center;color:#5d6478}
+    .foot{font-size:12px;color:#5d6478;margin-top:6px}
+    @media(max-width:760px){.cards{grid-template-columns:repeat(2,1fr)}}
+  </style>
+  <div class="bg"><div class="panel">
+    <header><div><h1>Bài chưa hoàn thành<span>Unfinished work</span></h1><div class="meta" id="meta">Đang thu thập, khoảng 20 giây… Collecting, about 20 seconds…</div></div>
+      <div><button id="csv" hidden>⤓ CSV</button><button id="close">✕ Đóng / Close</button></div></header>
+    <div class="body" id="body"><div class="msg">Đang tải… Loading…</div></div>
+  </div></div>`;
+
+  const $ = (id) => root.getElementById(id);
+  const close = () => { host.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  $("close").onclick = close;
+  root.querySelector(".bg").addEventListener("click", (e) => { if (e.target.classList.contains("bg")) close(); });
+
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = (iso) => iso ? new Date(iso).toLocaleString("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+  const rel = (iso) => {
+    const diff = Date.parse(iso) - Date.now(), abs = Math.abs(diff);
+    const h = Math.round(abs / 36e5), d = Math.round(abs / 864e5);
+    const vi = h < 48 ? h + " giờ" : d + " ngày", en = h < 48 ? h + " h" : d + " days";
+    return diff >= 0 ? "còn " + vi + " · in " + en : "trễ " + vi + " · " + en + " ago";
+  };
+  const today = (iso) => iso && new Date(iso).toDateString() === new Date().toDateString();
+  const ORDER = { overdue: 0, upcoming: 1, nodate: 2, closed: 3 };
+  const LABEL = { overdue: "Quá hạn · Overdue", upcoming: "Sắp tới · Upcoming", nodate: "Chưa có hạn · No due date", closed: "Đã đóng · Closed" };
+
+  let data;
+  try {
+    data = await collectUnfinishedWork();
+  } catch (e) {
+    data = { ok: false, message: String(e && e.message || e) };
+  }
+  if (!data.ok) {
+    $("meta").textContent = "";
+    $("body").innerHTML = data.reason === "not_signed_in"
+      ? `<div class="msg err"><b>Chưa đăng nhập.</b> Hãy đăng nhập LMS bằng tài khoản học sinh rồi bấm lại bookmark.<br><b>Not signed in.</b> Sign in to the LMS with the student account, then click the bookmark again.</div>`
+      : `<div class="msg err"><b>Lỗi / Error:</b> ${esc(data.message)}</div>`;
+    return;
+  }
+
+  const subjects = [...new Map(data.courses.map((c) => [c.id, c])).values()].sort((a, b) => a.subject.localeCompare(b.subject, "vi"));
+  $("body").innerHTML = `
+    <div class="cards">
+      <button class="card overdue" data-cat="overdue"><b id="n-overdue"></b><span>Quá hạn<br><small>Overdue – can still submit</small></span></button>
+      <button class="card upcoming" data-cat="upcoming"><b id="n-upcoming"></b><span>Sắp tới<br><small>Upcoming</small></span></button>
+      <button class="card nodate" data-cat="nodate"><b id="n-nodate"></b><span>Chưa có hạn<br><small>No due date – mostly practice, hidden</small></span></button>
+      <button class="card closed" data-cat="closed"><b id="n-closed"></b><span>Đã đóng<br><small>Closed – missed, hidden</small></span></button>
+    </div>
+    <p class="hint">Danh sách chính chỉ gồm bài quá hạn và sắp tới; bấm ô "Chưa có hạn" hoặc "Đã đóng" để xem thêm. · The main list shows only overdue and upcoming work; click the "No due date" or "Closed" card to see those. Many no-due-date items are optional practice.</p>
+    <div class="filters">
+      <input type="search" id="q" placeholder="Tìm bài… / Search…">
+      <select id="subj"><option value="">Tất cả môn / All subjects</option>${subjects.map((c) => `<option value="${c.id}">${esc(c.subject)}</option>`).join("")}</select>
+      <label><input type="checkbox" id="offline"> Hiện bài không nộp online / Show non-online items</label>
+      <label><input type="checkbox" id="group"> Nhóm theo môn / Group by subject</label>
+    </div>
+    <div id="list"></div>
+    <div id="errs"></div>
+    <div class="foot">Chỉ đọc, không nộp hay thay đổi gì. · Read-only: nothing is submitted or changed. Links open in a new tab. · Phiên bản / version __VERSION__ · tariusagi.github.io/vinschool-lms-tools</div>`;
+  $("meta").textContent = `Cập nhật / Updated ${fmt(data.collectedAt)} · ${data.courses.length} môn / courses · ${data.doneCount} bài đã xong / items done`;
+
+  let cat = null;
+  const visible = () => {
+    const q = $("q").value.trim().toLocaleLowerCase("vi"), s = $("subj").value, off = $("offline").checked;
+    return data.items
+      .filter((i) => cat ? i.category === cat : (i.category === "overdue" || i.category === "upcoming"))
+      .filter((i) => off || !i.offline)
+      .filter((i) => !s || String(i.courseId) === s)
+      .filter((i) => !q || (i.name + " " + i.subject).toLocaleLowerCase("vi").includes(q))
+      .sort((a, b) => ORDER[a.category] - ORDER[b.category] || (a.due ? Date.parse(a.due) : Infinity) - (b.due ? Date.parse(b.due) : Infinity) || a.subject.localeCompare(b.subject, "vi"));
+  };
+  const row = (i) => {
+    const b = [`<span class="badge ${i.category}-b">${LABEL[i.category]}</span>`];
+    if (i.category !== "closed" && today(i.due)) b.push(`<span class="badge today">Hạn hôm nay · Due today</span>`);
+    if (i.missing) b.push(`<span class="badge overdue-b">Thiếu · Missing</span>`);
+    if (i.offline) b.push(`<span class="badge note">Không nộp online · Not online</span>`);
+    if (i.external) b.push(`<span class="badge note">Công cụ ngoài · External tool</span>`);
+    const type = i.quiz ? "Kiểm tra · Quiz" : i.external ? "Công cụ ngoài · Tool" : "Bài tập · Assignment";
+    const when = i.due ? `${esc(fmt(i.due))}<small>${esc(rel(i.due))}</small>` : i.lock ? `<small>Đóng / closes ${esc(fmt(i.lock))}</small>` : `<small>—</small>`;
+    return `<tr><td class="nowrap">${esc(i.subject)}</td><td><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.name)}</a><br>${b.join("")}</td><td class="nowrap">${when}</td><td>${i.points != null ? esc(i.points) : ""}</td><td><span class="badge type">${type}</span></td></tr>`;
+  };
+  const table = (items) => `<table><thead><tr><th>Môn · Subject</th><th>Bài · Item</th><th>Hạn nộp · Due</th><th>Điểm · Pts</th><th>Loại · Type</th></tr></thead><tbody>${items.map(row).join("")}</tbody></table>`;
+
+  const render = () => {
+    const off = $("offline").checked, n = { overdue: 0, upcoming: 0, nodate: 0, closed: 0 };
+    data.items.forEach((i) => { if (off || !i.offline) n[i.category]++; });
+    Object.keys(n).forEach((k) => { $("n-" + k).textContent = n[k]; });
+    root.querySelectorAll(".card").forEach((c) => c.classList.toggle("on", c.dataset.cat === cat));
+    const items = visible();
+    if (!items.length) {
+      $("list").innerHTML = `<div class="empty">Không có bài nào phù hợp. 🎉 Nothing matches.</div>`;
+    } else if ($("group").checked) {
+      const g = new Map();
+      items.forEach((i) => { if (!g.has(i.subject)) g.set(i.subject, []); g.get(i.subject).push(i); });
+      $("list").innerHTML = [...g].sort((a, b) => a[0].localeCompare(b[0], "vi")).map(([s, its]) => `<h2>${esc(s)} (${its.length})</h2>${table(its)}`).join("");
+    } else {
+      $("list").innerHTML = table(items);
+    }
+    $("errs").innerHTML = data.errors.length
+      ? `<div class="msg err"><b>Không đọc được / Could not read:</b> ${data.errors.map((e) => esc(e.course) + " (" + esc(e.message) + ")").join("; ")}</div>` : "";
+  };
+
+  root.querySelectorAll(".card").forEach((c) => c.addEventListener("click", () => { cat = cat === c.dataset.cat ? null : c.dataset.cat; render(); }));
+  ["q", "subj", "offline", "group"].forEach((id) => $(id).addEventListener("input", render));
+
+  $("csv").hidden = false;
+  $("csv").onclick = () => {
+    const qq = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+    const lines = [["Subject", "Item", "Status", "Due", "Points", "Missing", "Online", "Link"].join(",")]
+      .concat(visible().map((i) => [i.subject, i.name, LABEL[i.category], i.due ? fmt(i.due) : "", i.points, i.missing ? "yes" : "", i.offline ? "no" : "yes", i.url].map(qq).join(",")));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    a.download = "unfinished-work-" + new Date().toISOString().slice(0, 10) + ".csv";
+    root.appendChild(a); a.click(); a.remove();
+  };
+
+  render();
+}

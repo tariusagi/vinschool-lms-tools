@@ -1,0 +1,250 @@
+// Results page: finds a signed-in LMS tab, runs collectUnfinishedWork()
+// (from collector.js) inside it, and shows the list.
+
+const LMS_ORIGIN = "https://lms.vinschool.edu.vn";
+const CAT_ORDER = { overdue: 0, upcoming: 1, nodate: 2, closed: 3 };
+const CAT_LABEL = {
+  overdue: "Quá hạn · Overdue",
+  upcoming: "Sắp tới · Upcoming",
+  nodate: "Chưa có hạn · No due date",
+  closed: "Đã đóng · Closed",
+};
+
+const state = { data: null, cat: null };
+const $ = (id) => document.getElementById(id);
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
+  );
+}
+
+function fmtDate(iso) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleString("vi-VN", {
+    weekday: "short", day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "2-digit", minute: "2-digit",
+  });
+}
+
+function relative(iso) {
+  if (!iso) return "";
+  const diff = Date.parse(iso) - Date.now();
+  const abs = Math.abs(diff);
+  const h = Math.round(abs / 36e5);
+  const d = Math.round(abs / 864e5);
+  const vi = h < 48 ? `${h} giờ` : `${d} ngày`;
+  const en = h < 48 ? `${h} h` : `${d} days`;
+  return diff >= 0 ? `còn ${vi} · in ${en}` : `trễ ${vi} · ${en} ago`;
+}
+
+function isToday(iso) {
+  if (!iso) return false;
+  const a = new Date(iso), b = new Date();
+  return a.toDateString() === b.toDateString();
+}
+
+function showMessage(html, isError) {
+  const m = $("message");
+  m.innerHTML = html;
+  m.classList.toggle("error", !!isError);
+  m.classList.remove("hidden");
+}
+
+function hideMessage() { $("message").classList.add("hidden"); }
+
+// Find an open LMS tab, or open one in the background and wait for it to load.
+async function getLmsTab() {
+  const tabs = await chrome.tabs.query({ url: LMS_ORIGIN + "/*" });
+  if (tabs.length) return tabs[0];
+  const tab = await chrome.tabs.create({ url: LMS_ORIGIN + "/", active: false });
+  await new Promise((resolve) => {
+    const listener = (id, info) => {
+      if (id === tab.id && info.status === "complete") {
+        chrome.tabs.onUpdated.removeListener(listener);
+        resolve();
+      }
+    };
+    chrome.tabs.onUpdated.addListener(listener);
+    setTimeout(resolve, 20000);
+  });
+  return chrome.tabs.get(tab.id);
+}
+
+function notSignedIn() {
+  showMessage(
+    `<b>Chưa đăng nhập LMS.</b> Hãy mở LMS và đăng nhập bằng tài khoản học sinh, rồi bấm Làm mới.<br>
+     <b>Not signed in to the LMS.</b> Open the LMS, sign in with the student account, then press Refresh.<br>
+     <button id="open-lms">Mở LMS / Open LMS</button>`,
+    true
+  );
+  $("open-lms").addEventListener("click", () => chrome.tabs.create({ url: LMS_ORIGIN + "/" }));
+}
+
+async function load() {
+  $("refresh").disabled = true;
+  $("meta").textContent = "Đang thu thập, khoảng 20 giây… Collecting, about 20 seconds…";
+  hideMessage();
+  try {
+    const tab = await getLmsTab();
+    if (!tab.url || !tab.url.startsWith(LMS_ORIGIN)) { notSignedIn(); return; }
+    const [res] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: collectUnfinishedWork,
+    });
+    const data = res && res.result;
+    if (!data || !data.ok) {
+      if (data && data.reason === "not_signed_in") notSignedIn();
+      else showMessage(`<b>Lỗi / Error:</b> ${esc((data && data.message) || "unknown")}`, true);
+      $("meta").textContent = "";
+      return;
+    }
+    state.data = data;
+    setupFilters();
+    render();
+  } catch (e) {
+    // executeScript fails if the tab was redirected to the login site.
+    if (/Cannot access|permission/i.test(String(e.message))) notSignedIn();
+    else showMessage(`<b>Lỗi / Error:</b> ${esc(e.message || e)}`, true);
+    $("meta").textContent = "";
+  } finally {
+    $("refresh").disabled = false;
+  }
+}
+
+function setupFilters() {
+  const sel = $("course");
+  const current = sel.value;
+  const subjects = [...new Map(state.data.courses.map((c) => [c.id, c])).values()]
+    .sort((a, b) => a.subject.localeCompare(b.subject, "vi"));
+  sel.innerHTML = `<option value="">Tất cả môn / All subjects</option>` +
+    subjects.map((c) => `<option value="${c.id}">${esc(c.subject)}</option>`).join("");
+  sel.value = current;
+  ["summary", "filters", "hint"].forEach((id) => $(id).classList.remove("hidden"));
+  $("csv").disabled = false;
+  $("print").disabled = false;
+}
+
+function visibleItems() {
+  const d = state.data;
+  const q = $("search").value.trim().toLocaleLowerCase("vi");
+  const course = $("course").value;
+  const showClosed = $("show-closed").checked || state.cat === "closed";
+  const showNodate = $("show-nodate").checked || state.cat === "nodate";
+  const showOffline = $("show-offline").checked;
+  return d.items
+    .filter((i) => !state.cat || i.category === state.cat)
+    .filter((i) => showClosed || i.category !== "closed")
+    .filter((i) => showNodate || i.category !== "nodate")
+    .filter((i) => showOffline || !i.offline)
+    .filter((i) => !course || String(i.courseId) === course)
+    .filter((i) => !q || (i.name + " " + i.subject).toLocaleLowerCase("vi").includes(q))
+    .sort((a, b) =>
+      CAT_ORDER[a.category] - CAT_ORDER[b.category] ||
+      (a.due ? Date.parse(a.due) : Infinity) - (b.due ? Date.parse(b.due) : Infinity) ||
+      a.subject.localeCompare(b.subject, "vi")
+    );
+}
+
+function counts() {
+  const showOffline = $("show-offline").checked;
+  const c = { overdue: 0, upcoming: 0, nodate: 0, closed: 0 };
+  for (const i of state.data.items) if (showOffline || !i.offline) c[i.category]++;
+  return c;
+}
+
+function row(i) {
+  const badges = [`<span class="badge b-${i.category}">${CAT_LABEL[i.category]}</span>`];
+  if (i.category !== "closed" && isToday(i.due)) badges.push(`<span class="badge b-today">Hạn hôm nay · Due today</span>`);
+  if (i.missing) badges.push(`<span class="badge b-overdue">Thiếu · Missing</span>`);
+  if (i.offline) badges.push(`<span class="badge b-note">Không nộp online · Not submitted online</span>`);
+  if (i.external) badges.push(`<span class="badge b-note">Công cụ ngoài · External tool, status may lag</span>`);
+  const type = i.quiz ? "Kiểm tra · Quiz" : i.external ? "Công cụ ngoài · Tool" : "Bài tập · Assignment";
+  const when = i.due
+    ? `${esc(fmtDate(i.due))}<small>${esc(relative(i.due))}</small>`
+    : i.lock ? `<small>Đóng / closes ${esc(fmtDate(i.lock))}</small>` : `<small>—</small>`;
+  return `<tr>
+    <td class="subject">${esc(i.subject)}</td>
+    <td><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.name)}</a><br>${badges.join("")}</td>
+    <td class="when">${when}</td>
+    <td>${i.points != null ? esc(i.points) : ""}</td>
+    <td><span class="badge b-type">${type}</span></td>
+  </tr>`;
+}
+
+function table(items) {
+  return `<table>
+    <thead><tr><th>Môn · Subject</th><th>Bài · Item</th><th>Hạn nộp · Due</th><th>Điểm · Pts</th><th>Loại · Type</th></tr></thead>
+    <tbody>${items.map(row).join("")}</tbody>
+  </table>`;
+}
+
+function render() {
+  const d = state.data;
+  const c = counts();
+  for (const k of Object.keys(c)) $("n-" + k).textContent = c[k];
+  document.querySelectorAll(".card").forEach((b) => b.classList.toggle("active", b.dataset.cat === state.cat));
+
+  $("meta").textContent =
+    `Cập nhật / Updated ${fmtDate(d.collectedAt)} · ${d.courses.length} môn / courses · ` +
+    `${d.doneCount} bài đã xong / items done`;
+
+  const items = visibleItems();
+  const list = $("list");
+  if (!items.length) {
+    list.innerHTML = `<div class="empty">Không có bài nào phù hợp. 🎉 Nothing matches these filters.</div>`;
+  } else if ($("group").checked) {
+    const groups = new Map();
+    for (const i of items) {
+      if (!groups.has(i.subject)) groups.set(i.subject, []);
+      groups.get(i.subject).push(i);
+    }
+    list.innerHTML = [...groups.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0], "vi"))
+      .map(([s, its]) => `<h2 class="group">${esc(s)} (${its.length})</h2>${table(its)}`)
+      .join("");
+  } else {
+    list.innerHTML = table(items);
+  }
+
+  const errs = $("errors");
+  if (d.errors.length) {
+    errs.innerHTML = `<b>Không đọc được một số môn / Some courses could not be read:</b><ul>` +
+      d.errors.map((e) => `<li>${esc(e.course)}: ${esc(e.message)}</li>`).join("") + `</ul>`;
+    errs.classList.remove("hidden");
+  } else {
+    errs.classList.add("hidden");
+  }
+}
+
+function exportCsv() {
+  const items = visibleItems();
+  const cols = ["Subject", "Item", "Status", "Due", "Points", "Missing", "Online", "Link"];
+  const q = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+  const lines = [cols.join(",")].concat(items.map((i) => [
+    i.subject, i.name, CAT_LABEL[i.category], i.due ? fmtDate(i.due) : "",
+    i.points, i.missing ? "yes" : "", i.offline ? "no" : "yes", i.url,
+  ].map(q).join(",")));
+  // The BOM makes Excel read Vietnamese characters correctly.
+  const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `unfinished-work-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+document.querySelectorAll(".card").forEach((b) =>
+  b.addEventListener("click", () => {
+    state.cat = state.cat === b.dataset.cat ? null : b.dataset.cat;
+    render();
+  })
+);
+["search", "course", "show-nodate", "show-closed", "show-offline", "group"].forEach((id) =>
+  $(id).addEventListener("input", () => state.data && render())
+);
+$("refresh").addEventListener("click", load);
+$("csv").addEventListener("click", exportCsv);
+$("print").addEventListener("click", () => window.print());
+
+load();

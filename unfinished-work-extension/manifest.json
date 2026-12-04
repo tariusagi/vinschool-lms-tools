@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Vinschool LMS – Unfinished Work",
+  "version": "1.0.0",
+  "description": "Collects unfinished assignments and quizzes from every current Vinschool LMS course into one list, using the signed-in session. Read-only.",
+  "permissions": ["scripting"],
+  "host_permissions": ["https://lms.vinschool.edu.vn/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Show unfinished work (Vinschool LMS)" }
+}
