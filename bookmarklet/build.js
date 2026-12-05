@@ -12,6 +12,7 @@ const path = require("path");
 const here = __dirname;
 const root = path.join(here, "..");
 const collector = fs.readFileSync(path.join(root, "unfinished-work-extension", "collector.js"), "utf8");
+const report = fs.readFileSync(path.join(root, "unfinished-work-extension", "report.js"), "utf8");
 const overlay = fs.readFileSync(path.join(here, "overlay.js"), "utf8");
 const template = fs.readFileSync(path.join(here, "guide.template.html"), "utf8");
 
@@ -30,7 +31,7 @@ function squeeze(src) {
 }
 
 const code =
-  "(async()=>{\n" + squeeze(collector) + "\n" + squeeze(overlay).replace(/__VERSION__/g, version) +
+  "(async()=>{\n" + squeeze(collector) + "\n" + squeeze(report) + "\n" + squeeze(overlay).replace(/__VERSION__/g, version) +
   "\nawait vsShowUnfinished();\n})().catch(e=>alert('Lỗi / Error: '+(e&&e.message||e)));";
 const SITE = "https://tariusagi.github.io/vinschool-lms-tools/";
 const LMS = "https://lms.vinschool.edu.vn";

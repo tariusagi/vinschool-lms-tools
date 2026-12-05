@@ -75,8 +75,9 @@ async function vsShowUnfinished() {
   </style>
   <div class="bg"><div class="panel">
     <header><div><h1>Bài chưa hoàn thành &amp; điểm<span>Unfinished work &amp; grades</span></h1><div class="meta" id="meta">Đang thu thập, khoảng 20 giây… Collecting, about 20 seconds…</div></div>
-      <div><button id="csv" hidden>⤓ CSV</button><button id="close">✕ Đóng / Close</button></div></header>
+      <div><button id="rep" hidden>📊 Báo cáo / Report</button><button id="csv" hidden>⤓ CSV</button><button id="close">✕ Đóng / Close</button></div></header>
     <div class="body" id="body"><div class="msg">Đang tải… Loading…</div></div>
+    <div class="body" id="rbody" hidden></div>
   </div></div>`;
 
   const $ = (id) => root.getElementById(id);
@@ -268,6 +269,18 @@ async function vsShowUnfinished() {
   root.querySelectorAll(".card").forEach((c) => c.addEventListener("click", () => { cat = cat === c.dataset.cat ? null : c.dataset.cat; render(); }));
   ["q", "subj", "offline", "old", "group", "graded"].forEach((id) => $(id).addEventListener("input", render));
 
+  // Report view: swaps the list for the charts in report.js.
+  let reportOn = false, reportMounted = false;
+  $("rep").hidden = false;
+  $("rep").onclick = () => {
+    reportOn = !reportOn;
+    if (reportOn && !reportMounted) { vsMountReport($("rbody"), data); reportMounted = true; }
+    $("body").hidden = reportOn;
+    $("rbody").hidden = !reportOn;
+    $("csv").hidden = reportOn;
+    $("rep").textContent = reportOn ? "☰ Danh sách / List" : "📊 Báo cáo / Report";
+    root.querySelector(".bg").scrollTop = 0;
+  };
   $("csv").hidden = false;
   $("csv").onclick = () => {
     const qq = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';

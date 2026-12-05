@@ -122,6 +122,8 @@ function setupFilters() {
   sel.value = current;
   ["summary", "charts", "filters", "hint"].forEach((id) => $(id).classList.remove("hidden"));
   $("csv").disabled = false;
+  $("report-btn").disabled = false;
+  if (document.body.classList.contains("report-mode")) vsMountReport($("report"), state.data);
   $("print").disabled = false;
 }
 
@@ -377,5 +379,14 @@ document.querySelectorAll(".card").forEach((b) =>
 $("refresh").addEventListener("click", load);
 $("csv").addEventListener("click", exportCsv);
 $("print").addEventListener("click", () => window.print());
+// Report view: charts from report.js in place of the list.
+$("report-btn").addEventListener("click", () => {
+  const on = document.body.classList.toggle("report-mode");
+  if (on) vsMountReport($("report"), state.data);
+  $("report").classList.toggle("hidden", !on);
+  $("report-btn").textContent = on ? "☰ Danh sách / List" : "📊 Báo cáo / Report";
+  $("csv").classList.toggle("hidden", on);
+  $("print").classList.toggle("hidden", on);
+});
 
 load();

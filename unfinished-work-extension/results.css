@@ -93,6 +93,9 @@ td.score small { display: block; font-weight: 400; color: var(--muted); }
 .srow .bar { height: 14px; }
 .srow span:last-child { color: var(--muted); white-space: nowrap; }
 .srow b { color: var(--ink); }
+/* Report view (report.js) replaces the list. */
+body.report-mode #summary, body.report-mode #charts, body.report-mode #hint, body.report-mode #filters,
+body.report-mode #list, body.report-mode #graded { display: none !important; }
 footer { color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 10px; }
 
 @media (max-width: 800px) { .summary { grid-template-columns: repeat(2, 1fr); } .charts { grid-template-columns: 1fr; } }

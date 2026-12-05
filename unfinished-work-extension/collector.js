@@ -85,6 +85,7 @@ async function collectUnfinishedWork() {
 
   const items = [];
   const graded = [];
+  const done = [];
   const errors = [];
   let doneCount = 0;
   let offlineCount = 0;
@@ -114,9 +115,22 @@ async function collectUnfinishedWork() {
       const due = a.due_at ? Date.parse(a.due_at) : null;
       const quiz = types.includes("online_quiz") || !!a.quiz_id;
       const external = types.includes("external_tool");
+      const offline =
+        types.length === 0 ||
+        types.every((t) => ["none", "on_paper", "not_graded"].includes(t));
 
       if (finished) {
         doneCount++;
+        // Every finished item with its due date, for the report's completion rate.
+        done.push({
+          courseId: c.id,
+          subject: subjectOf(c.name),
+          due: a.due_at,
+          submittedAt: s.submitted_at || null,
+          late: s.late === true,
+          excused: s.excused === true,
+          offline,
+        });
         // Graded work with a visible score (Canvas hides scores the teacher
         // has not released yet), or excused work.
         if (s.score != null || s.excused === true) {
@@ -142,9 +156,6 @@ async function collectUnfinishedWork() {
         continue;
       }
 
-      const offline =
-        types.length === 0 ||
-        types.every((t) => ["none", "on_paper", "not_graded"].includes(t));
       if (offline) offlineCount++;
 
       const lock = a.lock_at ? Date.parse(a.lock_at) : null;
@@ -188,6 +199,7 @@ async function collectUnfinishedWork() {
     courses: courses.map((c) => ({ id: c.id, name: c.name, subject: subjectOf(c.name) })),
     items,
     graded,
+    done,
     errors,
     doneCount,
     offlineCount,

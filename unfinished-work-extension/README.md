@@ -20,6 +20,8 @@ Collects unfinished assignments and quizzes from every current course on
 - Under the cards, shows a **completion** bar (overdue / upcoming / closed, in the card
   colours) and a **performance** bar (average score as a % of maximum points); "Details" expands
   the average per subject.
+- **📊 Báo cáo / Report** switches to a school-year report (`report.js`): completion rate
+  and average score by week or month, a per-subject table, and Print / Save as PDF.
 - Below that, lists **graded work** (shown by default; untick "Show graded work" to hide
   it): score / points with a colour-coded percentage, graded date, **Late** and **Excused**
   flags, newest first, plus the average percentage of the items shown.
